@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Devizo — Vos devis d'artisan en 2 minutes, à la voix</title>
+  <meta name="description" content="Dictez votre chantier, Devizo rédige un devis conforme (TVA, mentions légales, décennale) prêt à envoyer. Pensé pour les artisans du bâtiment. Essai gratuit.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <a href="#" class="logo" id="logo-home"><span class="logo-mark">D</span>Devizo</a>
+      <nav class="nav">
+        <a href="#comment">Comment ça marche</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#faq">FAQ</a>
+        <a href="app.html" class="btn btn--sm" id="nav-try">Essayer gratuitement</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div>
+          <p class="eyebrow">Pour plombiers, électriciens, peintres, carreleurs…</p>
+          <h1>Le devis est parti <em>avant</em> que vous soyez remonté dans le camion.</h1>
+          <p class="lead">Dictez le chantier en 30 secondes. Devizo chiffre, applique la bonne TVA et ajoute les mentions légales. Vous relisez, vous envoyez.</p>
+          <div class="hero-cta">
+            <a href="app.html" class="btn btn--accent btn--lg" id="hero-try">Faire mon premier devis →</a>
+            <a href="#comment" class="btn btn--ghost btn--lg" id="hero-how">Voir comment</a>
+          </div>
+          <div class="hero-proof">
+            <span>Sans carte bancaire</span>
+            <span>Mentions légales incluses</span>
+            <span>PDF en 1 clic</span>
+          </div>
+        </div>
+
+        <div class="demo" aria-label="Démonstration : un devis généré à partir d'une dictée">
+          <div class="demo-voice">
+            <div class="mic" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+            </div>
+            <div class="demo-text" id="demo-text"></div>
+          </div>
+          <table class="demo-lines" id="demo-lines">
+            <tr><td>Fourniture et pose chauffe-eau 200 L</td><td>1 140,00 €</td></tr>
+            <tr><td>Dépose et évacuation ancien ballon</td><td>90,00 €</td></tr>
+            <tr><td>Groupe de sécurité + raccords</td><td>85,00 €</td></tr>
+            <tr><td>Déplacement</td><td>45,00 €</td></tr>
+          </table>
+          <div class="demo-total"><span>Total TTC (TVA 10 %)</span><strong id="demo-total">1 496,00 €</strong></div>
+          <div class="demo-badge">Devis prêt en <b>47 s</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>Les devis, c'est le soir, c'est gratuit, et c'est là que les chantiers se perdent.</h2>
+          <p>Après la journée de chantier, il reste les devis à taper. Et le client qui attend le sien trois jours appelle le concurrent.</p>
+        </div>
+        <div class="stats">
+          <div class="stat reveal"><b>0 €</b><span>c'est ce que rapporte une soirée passée sur Word à rédiger des devis</span></div>
+          <div class="stat reveal"><b>2-3</b><span>devis comparés par le client : le premier reçu part avec une longueur d'avance</span></div>
+          <div class="stat reveal"><b>2027</b><span>la facture électronique devient obligatoire pour toutes les TPE</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="comment">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>Trois étapes. Zéro tableur.</h2>
+          <p>Vous gardez la main sur les prix : Devizo apprend votre bibliothèque de prestations.</p>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><h3>Dictez ou tapez</h3><p>« Salle de bain 6 m², dépose carrelage, pose faïence 18 m², remplacement WC. » Comme vous le diriez au client.</p></div>
+          <div class="step reveal"><h3>Devizo chiffre</h3><p>Chaque prestation est reconnue, quantifiée et tarifée avec vos prix. TVA 5,5 / 10 / 20 % ou franchise appliquée automatiquement.</p></div>
+          <div class="step reveal"><h3>Envoyez, faites signer</h3><p>PDF propre avec SIRET, décennale, validité, « bon pour accord ». Transformez-le en facture une fois le chantier fini.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>Tout ce qu'un devis doit contenir. Rien de ce qui vous ralentit.</h2>
+        </div>
+        <div class="features">
+          <div class="feature reveal"><h3>Dictée vocale sur le chantier</h3><p>Fonctionne sur téléphone, même avec les mains pleines de plâtre.</p></div>
+          <div class="feature reveal"><h3>Conformité intégrée</h3><p>Mentions obligatoires, assurance décennale, « TVA non applicable, art. 293 B du CGI » pour les micro-entrepreneurs.</p></div>
+          <div class="feature reveal"><h3>Vos prix, pas les nôtres</h3><p>Partez de notre bibliothèque de prestations courantes, ajustez une fois, réutilisez à chaque devis.</p></div>
+          <div class="feature reveal"><h3>Prêt pour la facture électronique</h3><p>Devis → facture en un clic, au format attendu pour la réforme 2026-2027.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tarifs">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>Un chantier signé rembourse l'année.</h2>
+          <p>14 jours d'essai gratuit sur toutes les formules. Sans engagement.</p>
+        </div>
+        <div class="pricing">
+          <div class="plan reveal">
+            <h3>Solo</h3>
+            <p class="plan-desc">Pour démarrer ou pour les micro-entrepreneurs.</p>
+            <div class="price">29 € <small>HT / mois</small></div>
+            <ul><li>Devis & factures illimités</li><li>Dictée vocale</li><li>Bibliothèque de prestations</li><li>PDF à vos couleurs</li></ul>
+            <a href="#rejoindre" class="btn btn--ghost" id="plan-solo">Commencer</a>
+          </div>
+          <div class="plan plan--hot reveal">
+            <span class="plan-tag">Le plus choisi</span>
+            <h3>Pro</h3>
+            <p class="plan-desc">Pour l'artisan qui veut signer plus et relancer moins.</p>
+            <div class="price">49 € <small>HT / mois</small></div>
+            <ul><li>Tout Solo</li><li>Signature électronique</li><li>Relances automatiques</li><li>Facture électronique 2027</li><li>Suivi des paiements</li></ul>
+            <a href="#rejoindre" class="btn btn--accent" id="plan-pro">Commencer l'essai</a>
+          </div>
+          <div class="plan reveal">
+            <h3>Équipe</h3>
+            <p class="plan-desc">Pour les entreprises de 2 à 10 compagnons.</p>
+            <div class="price">99 € <small>HT / mois</small></div>
+            <ul><li>Tout Pro</li><li>Jusqu'à 5 utilisateurs</li><li>Tableau de bord chiffre d'affaires</li><li>Export comptable</li></ul>
+            <a href="#rejoindre" class="btn btn--ghost" id="plan-team">Commencer</a>
+          </div>
+        </div>
+        <p class="billing-note">–20 % en paiement annuel. Prix de lancement garantis à vie pour les 500 premiers inscrits.</p>
+      </div>
+    </section>
+
+    <section id="faq" class="band">
+      <div class="container">
+        <div class="section-head reveal"><h2>Questions fréquentes</h2></div>
+        <div class="faq">
+          <details><summary>Est-ce que je dois changer mes prix ?</summary><p>Non. Devizo propose des prix indicatifs au départ, que vous modifiez une fois pour toutes. Ensuite, ce sont toujours vos tarifs qui sont utilisés.</p></details>
+          <details><summary>Mes devis sont-ils conformes ?</summary><p>Devizo ajoute automatiquement les mentions obligatoires (identité, SIRET, date de validité, détail HT/TVA/TTC, assurance décennale pour le bâtiment). Vous restez responsable de vérifier le taux de TVA applicable à chaque chantier.</p></details>
+          <details><summary>Et la facture électronique obligatoire ?</summary><p>Toutes les entreprises doivent pouvoir recevoir des factures électroniques à partir de septembre 2026, et les TPE devront en émettre à partir de septembre 2027. Devizo transmettra vos factures via une plateforme agréée partenaire.</p></details>
+          <details><summary>Ça marche sur téléphone ?</summary><p>Oui, Devizo est conçu d'abord pour le mobile. La dictée vocale fonctionne dans Chrome et Safari.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="rejoindre">
+      <div class="container">
+        <div class="cta reveal">
+          <div>
+            <h2>Rejoignez les premiers artisans Devizo.</h2>
+            <p>Accès anticipé, prix de lancement bloqué à vie, et on construit les prochaines fonctionnalités avec vous.</p>
+          </div>
+          <form class="waitlist" id="waitlist-form" novalidate>
+            <div class="waitlist-row">
+              <input class="input" type="email" id="waitlist-email" placeholder="votre@email.fr" required autocomplete="email" aria-label="Adresse email">
+              <button class="btn btn--accent" type="submit" id="waitlist-submit">Je m'inscris</button>
+            </div>
+            <select class="input" id="waitlist-trade" aria-label="Votre métier">
+              <option value="">Votre métier (optionnel)</option>
+              <option>Plombier / chauffagiste</option><option>Électricien</option><option>Peintre</option>
+              <option>Carreleur</option><option>Menuisier</option><option>Maçon</option><option>Multi-services</option><option>Autre</option>
+            </select>
+            <div class="waitlist-msg" id="waitlist-msg" role="status"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>© 2026 Devizo</span>
+      <span>Fait en France, pour les artisans.</span>
+    </div>
+  </footer>
+
+  <script src="assets/landing.js"></script>
+</body>
+</html>
