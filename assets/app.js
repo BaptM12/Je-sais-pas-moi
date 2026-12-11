@@ -17,19 +17,27 @@
   const VATS = [20, 10, 5.5, 0];
 
   // State ------------------------------------------------------------------
+  // cloud = connecté au serveur (comptes + IA) ; sinon mode démo, tout en localStorage.
+  let cloud = false, quotesCache = {}, profileTimer;
   let company = LS.get("devizo_company", {});
   let prices = LS.get("devizo_prices", {});
   let state;
 
+  function persistProfile() {
+    if (!cloud) { LS.set("devizo_company", company); LS.set("devizo_prices", prices); return; }
+    clearTimeout(profileTimer);
+    profileTimer = setTimeout(() => window.DevizoAPI.call("PUT", "profile", { profile: { company, prices } })
+      .catch(() => toast("Échec de la sauvegarde du profil")), 600);
+  }
+
   function nextNumber() {
     const year = new Date().getFullYear();
-    const counter = LS.get("devizo_counter", {});
-    const n = (counter[year] || 0) + 1;
-    return { number: `D-${year}-${String(n).padStart(4, "0")}`, commit: () => { counter[year] = n; LS.set("devizo_counter", counter); } };
+    const max = Object.keys(quotesCache).filter(n => n.startsWith(`D-${year}-`)).reduce((m, n) => Math.max(m, +n.split("-")[2] || 0), 0);
+    return `D-${year}-${String(max + 1).padStart(4, "0")}`;
   }
 
   function freshState() {
-    const { number } = nextNumber();
+    const number = nextNumber();
     return {
       number, date: new Date().toISOString(), lines: [], siteType: "10",
       client: { name: "", email: "", address: "" }, object: "", validity: 30, deposit: 30, start: "", duration: "",
@@ -82,7 +90,7 @@
     line[f] = ["qty", "price", "vat"].includes(f) ? parseFloat(e.target.value) || 0 : e.target.value;
     if (f === "price") {
       tr.classList.toggle("todo", !!line.todo && !line.price);
-      if (line.catalogId) { prices[line.catalogId] = line.price; LS.set("devizo_prices", prices); }
+      if (line.catalogId) { prices[line.catalogId] = line.price; persistProfile(); }
     }
     tr.querySelector(".c-total").textContent = eur((+line.qty || 0) * (+line.price || 0));
     renderPreview();
@@ -95,15 +103,26 @@
   });
 
   // Dictation -> lines ---------------------------------------------------------
-  $("btn-generate").addEventListener("click", () => {
+  $("btn-generate").addEventListener("click", async () => {
     const text = $("dictation").value.trim();
     if (!text) { toast("Décrivez d'abord le chantier."); $("dictation").focus(); return; }
+    let parsed;
+    if (cloud) {
+      const btn = $("btn-generate"); btn.disabled = true; btn.textContent = "Analyse en cours…";
+      try { parsed = (await window.DevizoAPI.call("POST", "parse", { text })).lines; }
+      catch (e) {
+        toast(e.message);
+        if (e.status === 402) setTimeout(() => (location.href = "account.html"), 1500);
+        return;
+      } finally { btn.disabled = false; btn.textContent = "Générer les lignes"; }
+    } else {
+      parsed = parseQuote(text, CATALOG).map(p => {
+        const item = p.catalogId && CATALOG.find(c => c.id === p.catalogId);
+        return { ...p, price: item ? priceFor(item) : 0 };
+      });
+    }
     if ($("replace-lines").checked) state.lines = [];
-    const parsed = parseQuote(text, CATALOG);
-    parsed.forEach(p => {
-      const item = p.catalogId && CATALOG.find(c => c.id === p.catalogId);
-      addLine({ ...p, price: item ? priceFor(item) : 0 });
-    });
+    parsed.forEach(p => addLine(p));
     if (!state.object) { state.object = guessObject(parsed); $("q-object").value = state.object; }
     renderLines(); renderPreview();
     const todo = parsed.filter(p => p.todo).length;
@@ -205,17 +224,16 @@
   }
 
   // Company profile -------------------------------------------------------------
-  document.querySelectorAll("[data-co]").forEach(el => {
-    if (company[el.dataset.co]) el.value = company[el.dataset.co];
-    el.addEventListener("input", () => { company[el.dataset.co] = el.value; LS.set("devizo_company", company); updateProfileStatus(); renderPreview(); });
-  });
+  document.querySelectorAll("[data-co]").forEach(el => el.addEventListener("input", () => {
+    company[el.dataset.co] = el.value; persistProfile(); updateProfileStatus(); renderPreview();
+  }));
+  const fillCompany = () => document.querySelectorAll("[data-co]").forEach(el => { if (company[el.dataset.co]) el.value = company[el.dataset.co]; });
   function updateProfileStatus() {
     const ok = company.name && company.siret && company.address;
     const s = $("profile-status");
     s.textContent = ok ? "Complet" : "À compléter"; s.classList.toggle("ok", !!ok);
     return ok;
   }
-  if (!updateProfileStatus()) $("company-panel").open = true;
 
   // Preview -----------------------------------------------------------------------
   function renderPreview() {
@@ -275,22 +293,17 @@
 
   // Save / load / new / print -------------------------------------------------------
   function refreshSaved() {
-    const quotes = LS.get("devizo_quotes", {});
     const sel = $("saved-select");
-    const entries = Object.values(quotes).sort((a, b) => b.number.localeCompare(a.number));
+    const entries = Object.values(quotesCache).sort((a, b) => b.number.localeCompare(a.number));
     sel.innerHTML = `<option value="">Mes devis (${entries.length})</option>` +
       entries.map(q => `<option value="${esc(q.number)}">${esc(q.number)} · ${esc(q.client.name || "Sans nom")}</option>`).join("");
   }
   function save(silent) {
-    const quotes = LS.get("devizo_quotes", {});
-    if (!quotes[state.number]) {
-      const n = nextNumber();
-      if (n.number === state.number) n.commit();
-    }
-    quotes[state.number] = state;
-    LS.set("devizo_quotes", quotes);
+    quotesCache[state.number] = JSON.parse(JSON.stringify(state));
     refreshSaved();
-    if (!silent) toast(`Devis ${state.number} enregistré`);
+    const done = () => { if (!silent) toast(`Devis ${state.number} enregistré`); };
+    if (!cloud) { LS.set("devizo_quotes", quotesCache); return done(); }
+    window.DevizoAPI.call("PUT", "quotes/" + state.number, state).then(done).catch(e => toast("Échec de l'enregistrement : " + e.message));
   }
   $("btn-save").addEventListener("click", () => save(false));
   $("btn-new").addEventListener("click", () => {
@@ -299,7 +312,7 @@
     toast("Nouveau devis " + state.number);
   });
   $("saved-select").addEventListener("change", e => {
-    const q = LS.get("devizo_quotes", {})[e.target.value];
+    const q = quotesCache[e.target.value] && JSON.parse(JSON.stringify(quotesCache[e.target.value]));
     if (!q) return;
     state = q; fillForm(); renderLines(); renderPreview(); toast(`Devis ${q.number} ouvert`);
   });
@@ -321,6 +334,21 @@
   }
 
   // Init ------------------------------------------------------------------------------
-  state = freshState();
-  fillForm(); renderLines(); renderPreview(); refreshSaved();
+  (async () => {
+    const me = await window.DevizoAPI.session();
+    if (me === "anonymous") { location.href = "account.html?next=app.html"; return; }
+    if (me !== "offline") {
+      cloud = true;
+      company = me.profile.company || {}; prices = me.profile.prices || {};
+      (await window.DevizoAPI.call("GET", "quotes")).forEach(q => (quotesCache[q.number] = q));
+      $("account-link").textContent = me.hasAccess ? "Mon compte" : "Essai terminé";
+    } else {
+      quotesCache = LS.get("devizo_quotes", {});
+      $("account-link").textContent = "Mode démo";
+    }
+    fillCompany();
+    if (!updateProfileStatus()) $("company-panel").open = true;
+    state = freshState();
+    fillForm(); renderLines(); renderPreview(); refreshSaved();
+  })();
 })();

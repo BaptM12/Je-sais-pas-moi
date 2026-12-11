@@ -4,8 +4,12 @@
   "private": true,
   "description": "Devizo — devis d'artisan en 2 minutes, à la voix (MVP statique).",
   "scripts": {
-    "dev": "npx -y serve -l 5173 .",
-    "test": "node --test"
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "dev": "PORT=5173 node --disable-warning=ExperimentalWarning --watch server/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.13"
+  }
 }
