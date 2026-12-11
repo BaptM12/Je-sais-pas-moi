@@ -181,3 +181,19 @@ details.panel[open] > summary { margin-bottom: 14px; }
   .paper-totals { width: 56% !important; }
   .paper { box-shadow: none; padding: 0; aspect-ratio: auto; overflow: visible; border-radius: 0; }
 }
+
+.guest-banner {
+  background: var(--ink-900); color: #fff; padding: 10px 20px; font-size: .88rem;
+  display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.doc-toolbar { padding: 14px 18px; }
+.doc-kind {
+  font: 800 .75rem/1 var(--font-display); letter-spacing: .04em;
+  padding: .35em .65em; border-radius: 6px; background: var(--orange-100); color: var(--orange-600);
+}
+.doc-kind.invoice { background: var(--green-100); color: var(--green-600); }
+.input--xs { width: auto; padding: .38em .7em; font-size: .84rem; border-radius: 999px; }
+.kpi-strip { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cream-200); font-size: .82rem; color: var(--ink-500); }
+.kpi-strip b { color: var(--ink-900); }
+.paper-totals .net-due { font-size: 13.5px; border-top: 1px solid var(--cream-200); margin-top: 4px; padding-top: 6px; }
+@media print { .guest-banner { display: none !important; } }

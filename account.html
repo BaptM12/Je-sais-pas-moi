@@ -45,6 +45,7 @@
         <div><label for="password">Mot de passe</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="8" required></div>
         <p class="err" id="auth-err" role="alert"></p>
         <button class="btn btn--accent btn--lg" id="auth-submit" type="submit">Démarrer mes 14 jours gratuits</button>
+        <p style="font-size:.78rem;color:var(--ink-500);margin:0">En créant un compte, vous acceptez les <a href="legal.html#cgu">CGU</a> et la <a href="legal.html#confidentialite">politique de confidentialité</a>.</p>
       </form>
     </section>
 
@@ -60,10 +61,14 @@
       <p style="color:var(--ink-500)" id="acc-email"></p>
       <div class="status" id="acc-status"></div>
       <p class="err" id="acc-err" role="alert"></p>
+      <div class="billing-toggle" id="acc-billing" role="group" aria-label="Périodicité">
+        <button type="button" id="acc-month" aria-pressed="true">Mensuel</button>
+        <button type="button" id="acc-year" aria-pressed="false">Annuel (–20 %)</button>
+      </div>
       <div class="pricing" id="plans">
-        <div class="plan"><h3>Solo</h3><p class="plan-desc">Devis & factures illimités, dictée.</p><div class="price">29 € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="solo" type="button">Choisir Solo</button></div>
-        <div class="plan plan--hot"><span class="plan-tag">Le plus choisi</span><h3>Pro</h3><p class="plan-desc">+ Analyse IA, signature, relances.</p><div class="price">49 € <small>HT / mois</small></div><button class="btn btn--accent" data-plan="pro" type="button">Choisir Pro</button></div>
-        <div class="plan"><h3>Équipe</h3><p class="plan-desc">Jusqu'à 5 utilisateurs.</p><div class="price">99 € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="team" type="button">Choisir Équipe</button></div>
+        <div class="plan"><h3>Solo</h3><p class="plan-desc">Devis & factures illimités, dictée.</p><div class="price"><span data-price="29|23">29</span> € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="solo" type="button">Choisir Solo</button></div>
+        <div class="plan plan--hot"><span class="plan-tag">Le plus choisi</span><h3>Pro</h3><p class="plan-desc">+ Analyse IA, signature, suivi.</p><div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div><button class="btn btn--accent" data-plan="pro" type="button">Choisir Pro</button></div>
+        <div class="plan"><h3>Équipe</h3><p class="plan-desc">Entreprises 2 à 10 compagnons.</p><div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="team" type="button">Choisir Équipe</button></div>
       </div>
     </section>
 

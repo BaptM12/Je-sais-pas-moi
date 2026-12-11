@@ -31,14 +31,29 @@
   }, { threshold: 0.15 });
   document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 
-  // Waitlist -------------------------------------------------------------
-  // TODO: brancher sur un vrai backend (Tally, Formspree, Brevo, Supabase…).
-  // En attendant, les inscriptions sont stockées localement pour la démo.
+  // Billing toggle -------------------------------------------------------
+  const bMonth = document.getElementById("bill-month");
+  const bYear = document.getElementById("bill-year");
+  function setBilling(annual) {
+    bMonth?.setAttribute("aria-pressed", !annual);
+    bYear?.setAttribute("aria-pressed", !!annual);
+    document.querySelectorAll("[data-price]").forEach(el => {
+      const [m, y] = el.dataset.price.split("|");
+      el.textContent = annual ? y : m;
+    });
+    document.querySelectorAll(".plan-cta").forEach(a => {
+      a.href = `account.html?plan=${a.dataset.plan}&billing=${annual ? "year" : "month"}`;
+    });
+  }
+  bMonth?.addEventListener("click", () => setBilling(false));
+  bYear?.addEventListener("click", () => setBilling(true));
+
+  // Waitlist (API serveur avec repli localStorage en mode statique) ------
   const form = document.getElementById("waitlist-form");
   const email = document.getElementById("waitlist-email");
   const trade = document.getElementById("waitlist-trade");
   const msg = document.getElementById("waitlist-msg");
-  form.addEventListener("submit", e => {
+  form.addEventListener("submit", async e => {
     e.preventDefault();
     const v = email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
@@ -47,9 +62,26 @@
       email.focus();
       return;
     }
-    const list = JSON.parse(localStorage.getItem("devizo_waitlist") || "[]");
-    list.push({ email: v, trade: trade.value, at: new Date().toISOString() });
-    localStorage.setItem("devizo_waitlist", JSON.stringify(list));
+    try {
+      const res = await fetch("api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: v, trade: trade.value }),
+      });
+      if (!res.ok && (res.headers.get("content-type") || "").includes("json")) {
+        throw new Error((await res.json()).error || "Erreur");
+      }
+      if (!res.ok) throw new Error("offline");
+    } catch (err) {
+      if (err.message !== "offline" && !String(err).includes("Failed to fetch")) {
+        msg.style.color = "hsl(8 90% 75%)";
+        msg.textContent = err.message;
+        return;
+      }
+      const list = JSON.parse(localStorage.getItem("devizo_waitlist") || "[]");
+      list.push({ email: v, trade: trade.value, at: new Date().toISOString() });
+      localStorage.setItem("devizo_waitlist", JSON.stringify(list));
+    }
     msg.style.color = "";
     msg.textContent = "C'est noté ! On vous écrit très vite pour votre accès anticipé.";
     form.reset();

@@ -2,6 +2,7 @@
 require("../assets/catalog.js");
 const { parseQuote } = require("../assets/parser.js");
 const CATALOG = globalThis.DEVIZO_CATALOG;
+const BY_ID = new Map(CATALOG.map(c => [c.id, c]));
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 const SCHEMA = {
@@ -57,16 +58,31 @@ Description du chantier :
   });
   if (!res.ok) throw new Error("Gemini HTTP " + res.status);
   const json = await res.json();
-  const lines = JSON.parse(json.candidates[0].content.parts[0].text).lines;
-  const ids = new Set(CATALOG.map(c => c.id));
-  return lines.map(l => ({
-    catalogId: ids.has(l.catalogId) ? l.catalogId : null,
-    label: String(l.label).slice(0, 200),
-    qty: Math.max(0, +l.qty || 1),
-    unit: l.unit,
-    price: Math.max(0, +l.price || 0),
-    todo: !!l.todo || !ids.has(l.catalogId),
-  }));
+  const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!rawText) throw new Error("Réponse Gemini vide");
+  const lines = JSON.parse(rawText).lines || [];
+  return lines.map(l => {
+    const item = BY_ID.get(l.catalogId);
+    if (item) {
+      // Garantit que le tarif mémorisé par l'artisan prime toujours sur la suggestion LLM.
+      return {
+        catalogId: item.id,
+        label: item.label,
+        qty: Math.max(0, +l.qty || 1),
+        unit: item.unit,
+        price: prices[item.id] ?? item.price,
+        todo: false,
+      };
+    }
+    return {
+      catalogId: null,
+      label: String(l.label || "").slice(0, 200) || "Prestation",
+      qty: Math.max(0, +l.qty || 1),
+      unit: l.unit || "u",
+      price: Math.max(0, +l.price || 0),
+      todo: true,
+    };
+  });
 }
 
 async function parse(text, prices) {

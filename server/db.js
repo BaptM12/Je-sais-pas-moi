@@ -9,6 +9,7 @@ const db = new DatabaseSync(file);
 
 db.exec(`
   PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE NOT NULL,
@@ -31,6 +32,30 @@ db.exec(`
     data TEXT NOT NULL,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, number)
+  );
+  CREATE TABLE IF NOT EXISTS quote_shares (
+    token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    quote_number TEXT NOT NULL,
+    signed_at INTEGER,
+    signer_name TEXT,
+    signature_data TEXT,
+    signer_ip TEXT,
+    user_agent TEXT,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, quote_number)
+  );
+  CREATE TABLE IF NOT EXISTS waitlist (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    trade TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS ai_usage (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day)
   );
 `);
 

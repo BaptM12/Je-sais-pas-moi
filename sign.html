@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consultation et signature de devis — Devizo</title>
+  <meta name="description" content="Consultez votre devis et signez-le en ligne.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/app.css">
+  <style>
+    .sign-wrap { width: min(880px, 100% - 24px); margin: 24px auto 64px; }
+    .sign-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .sign-box { background: #fff; border: 1px solid var(--cream-200); border-radius: var(--radius); padding: 22px; margin-top: 20px; box-shadow: var(--shadow-sm); }
+    .pad { width: 100%; height: 150px; border: 1.5px dashed var(--ink-300); border-radius: 12px; background: var(--cream-50); touch-action: none; cursor: crosshair; display: block; }
+    .signed-ok { background: var(--green-100); color: var(--green-600); padding: 14px 18px; border-radius: var(--radius); font-weight: 600; }
+    @media print { .sign-bar, .sign-box, .site-footer { display: none !important; } .sign-wrap { width: 100%; margin: 0; } }
+  </style>
+</head>
+<body class="app">
+  <header class="site-header">
+    <div class="container">
+      <a href="index.html" class="logo"><span class="logo-mark">D</span>Devizo</a>
+      <button class="btn btn--ghost btn--sm" id="btn-pdf" type="button">Télécharger PDF</button>
+    </div>
+  </header>
+
+  <main class="sign-wrap">
+    <div id="loading" class="panel">Chargement du document…</div>
+    <div id="error" class="panel" hidden></div>
+
+    <div id="content" hidden>
+      <div class="sign-bar">
+        <span id="doc-badge" class="profile-status">En attente de signature</span>
+        <span class="hint" id="doc-ref"></span>
+      </div>
+      <article class="paper" id="paper"></article>
+
+      <section class="sign-box" id="sign-box">
+        <h2>Signer et accepter ce devis</h2>
+        <p class="panel-sub">En signant ci-dessous, vous acceptez les conditions du devis (articles 1366 et 1367 du Code civil).</p>
+        <form id="sign-form" style="display:grid;gap:12px">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:.92rem">
+            <input type="checkbox" id="agree" required style="margin-top:4px">
+            <span>« Devis reçu avant l'exécution des travaux, bon pour accord. »</span>
+          </label>
+          <div class="field">
+            <label for="signer-name">Nom et prénom du signataire</label>
+            <input class="input" id="signer-name" required placeholder="Ex : Claire Martin">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <label style="font-size:.82rem;font-weight:600;color:var(--ink-700)">Signature (au doigt ou à la souris)</label>
+              <button class="btn btn--ghost btn--sm" type="button" id="btn-clear">Effacer</button>
+            </div>
+            <canvas class="pad" id="pad"></canvas>
+          </div>
+          <p id="sign-err" style="color:var(--red-600);font-size:.9rem;margin:0" role="alert"></p>
+          <button class="btn btn--accent btn--lg" type="submit" id="btn-sign">Valider et signer le devis</button>
+        </form>
+      </section>
+
+      <div class="signed-ok" id="signed-ok" hidden></div>
+    </div>
+  </main>
+
+  <script src="assets/render.js"></script>
+  <script>
+    (async () => {
+      const $ = id => document.getElementById(id);
+      const token = new URLSearchParams(location.search).get("t") || "";
+      $("btn-pdf").onclick = () => window.print();
+
+      const res = await fetch("api/public/quote?t=" + encodeURIComponent(token));
+      const data = await res.json().catch(() => null);
+      $("loading").hidden = true;
+      if (!res.ok || !data?.quote) {
+        $("error").hidden = false;
+        $("error").textContent = data?.error || "Document introuvable.";
+        return;
+      }
+
+      const doc = data.quote;
+      if (data.signature) doc.signature = data.signature;
+      $("content").hidden = false;
+      $("doc-ref").textContent = `${doc.kind === "facture" ? "Facture" : "Devis"} ${doc.number}`;
+      $("paper").innerHTML = window.DevizoRender.renderPaper(doc, data.company);
+
+      const showSigned = sig => {
+        $("doc-badge").textContent = "Signé électroniquement";
+        $("doc-badge").classList.add("ok");
+        $("sign-box").hidden = true;
+        $("signed-ok").hidden = false;
+        $("signed-ok").textContent = `Document signé par ${sig.signerName} le ${window.DevizoRender.fmtDate(sig.signedAt)}. Vous pouvez le télécharger en PDF ci-dessus.`;
+      };
+
+      if (doc.kind === "facture") { $("sign-box").hidden = true; $("doc-badge").textContent = "Facture"; return; }
+      if (data.signature) { showSigned(data.signature); return; }
+
+      // Pad de signature
+      const canvas = $("pad"), ctx = canvas.getContext("2d");
+      let drawing = false, hasInk = false;
+      const resize = () => {
+        const r = canvas.getBoundingClientRect();
+        canvas.width = r.width * devicePixelRatio; canvas.height = r.height * devicePixelRatio;
+        ctx.scale(devicePixelRatio, devicePixelRatio);
+        ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.strokeStyle = "#111827";
+      };
+      resize();
+      const pt = e => { const r = canvas.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+      const start = e => { drawing = true; hasInk = true; const p = pt(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = e => { if (!drawing) return; e.preventDefault(); const p = pt(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const end = () => { drawing = false; };
+      canvas.addEventListener("pointerdown", start);
+      canvas.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      $("btn-clear").onclick = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; };
+
+      $("sign-form").onsubmit = async e => {
+        e.preventDefault();
+        $("sign-err").textContent = "";
+        if (!$("agree").checked) { $("sign-err").textContent = "Veuillez cocher la mention d'acceptation."; return; }
+        if (!hasInk) { $("sign-err").textContent = "Veuillez signer dans le cadre."; return; }
+        $("btn-sign").disabled = true;
+        try {
+          const r = await fetch("api/public/quote/sign", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token, signerName: $("signer-name").value, signatureData: canvas.toDataURL("image/png") }),
+          });
+          const out = await r.json();
+          if (!r.ok) throw new Error(out.error || "Erreur");
+          doc.signature = { signedAt: out.signedAt, signerName: out.signerName, signatureData: canvas.toDataURL("image/png") };
+          $("paper").innerHTML = window.DevizoRender.renderPaper(doc, data.company);
+          showSigned(doc.signature);
+        } catch (err) { $("sign-err").textContent = err.message; $("btn-sign").disabled = false; }
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -47,11 +47,24 @@
       : u.hasAccess ? `<b>Essai gratuit jusqu'au ${fmt(u.trialEndsAt)}</b>Toutes les fonctionnalités sont débloquées. Choisissez une formule quand vous voulez.`
       : "<b>Essai terminé</b>Choisissez une formule pour continuer à générer vos devis avec l'IA.";
     $("plans").hidden = active;
+    $("acc-billing").hidden = active;
     $("btn-portal").hidden = !u.hasBilling;
+    let interval = new URLSearchParams(location.search).get("billing") === "year" ? "year" : "month";
+    const setBill = yr => {
+      interval = yr ? "year" : "month";
+      $("acc-month").setAttribute("aria-pressed", !yr);
+      $("acc-year").setAttribute("aria-pressed", !!yr);
+      document.querySelectorAll("[data-price]").forEach(el => {
+        const [m, y] = el.dataset.price.split("|"); el.textContent = yr ? y : m;
+      });
+    };
+    setBill(interval === "year");
+    $("acc-month").onclick = () => setBill(false);
+    $("acc-year").onclick = () => setBill(true);
 
     document.querySelectorAll("[data-plan]").forEach(b => b.onclick = async () => {
       b.disabled = true; $("acc-err").textContent = "";
-      try { location.href = (await call("POST", "billing/checkout", { plan: b.dataset.plan })).url; }
+      try { location.href = (await call("POST", "billing/checkout", { plan: b.dataset.plan, interval })).url; }
       catch (err) { $("acc-err").textContent = err.message; b.disabled = false; }
     });
     $("btn-portal").onclick = async () => {

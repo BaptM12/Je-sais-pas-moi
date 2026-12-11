@@ -108,30 +108,34 @@
       <div class="container">
         <div class="section-head reveal">
           <h2>Un chantier signé rembourse l'année.</h2>
-          <p>14 jours d'essai gratuit sur toutes les formules. Sans engagement.</p>
+          <p>14 jours d'essai gratuit sans carte bancaire. Voix & IA incluses, sans option cachée.</p>
+        </div>
+        <div class="billing-toggle" role="group" aria-label="Périodicité de facturation">
+          <button type="button" id="bill-month" aria-pressed="true">Mensuel</button>
+          <button type="button" id="bill-year" aria-pressed="false">Annuel (–20 %)</button>
         </div>
         <div class="pricing">
           <div class="plan reveal">
             <h3>Solo</h3>
             <p class="plan-desc">Pour démarrer ou pour les micro-entrepreneurs.</p>
-            <div class="price">29 € <small>HT / mois</small></div>
-            <ul><li>Devis & factures illimités</li><li>Dictée vocale</li><li>Bibliothèque de prestations</li><li>PDF à vos couleurs</li></ul>
-            <a href="#rejoindre" class="btn btn--ghost" id="plan-solo">Commencer</a>
+            <div class="price"><span data-price="29|23">29</span> € <small>HT / mois</small></div>
+            <ul><li>Devis & factures illimités</li><li>Dictée vocale + mots-clés</li><li>Bibliothèque de prix mémorisée</li><li>PDF à vos couleurs</li></ul>
+            <a href="account.html?plan=solo&billing=month" class="btn btn--ghost plan-cta" data-plan="solo" id="plan-solo">Commencer</a>
           </div>
           <div class="plan plan--hot reveal">
             <span class="plan-tag">Le plus choisi</span>
             <h3>Pro</h3>
-            <p class="plan-desc">Pour l'artisan qui veut signer plus et relancer moins.</p>
-            <div class="price">49 € <small>HT / mois</small></div>
-            <ul><li>Tout Solo</li><li>Signature électronique</li><li>Relances automatiques</li><li>Facture électronique 2027</li><li>Suivi des paiements</li></ul>
-            <a href="#rejoindre" class="btn btn--accent" id="plan-pro">Commencer l'essai</a>
+            <p class="plan-desc">Pour l'artisan qui veut signer plus vite et suivre ses encaissements.</p>
+            <div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div>
+            <ul><li>Tout Solo + Analyse IA de la dictée</li><li>Signature électronique en ligne</li><li>Devis → Facture avec acompte déduit</li><li>Suivi des statuts & encaissements</li><li>Export comptable CSV</li></ul>
+            <a href="account.html?plan=pro&billing=month" class="btn btn--accent plan-cta" data-plan="pro" id="plan-pro">Commencer l'essai</a>
           </div>
           <div class="plan reveal">
             <h3>Équipe</h3>
             <p class="plan-desc">Pour les entreprises de 2 à 10 compagnons.</p>
-            <div class="price">99 € <small>HT / mois</small></div>
-            <ul><li>Tout Pro</li><li>Jusqu'à 5 utilisateurs</li><li>Tableau de bord chiffre d'affaires</li><li>Export comptable</li></ul>
-            <a href="#rejoindre" class="btn btn--ghost" id="plan-team">Commencer</a>
+            <div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div>
+            <ul><li>Tout Pro</li><li>Multi-utilisateurs (bientôt)</li><li>Facturation électronique 2027 (bientôt)</li><li>Support prioritaire</li></ul>
+            <a href="account.html?plan=team&billing=month" class="btn btn--ghost plan-cta" data-plan="team" id="plan-team">Commencer</a>
           </div>
         </div>
         <p class="billing-note">–20 % en paiement annuel. Prix de lancement garantis à vie pour les 500 premiers inscrits.</p>
@@ -176,8 +180,8 @@
 
   <footer class="site-footer">
     <div class="container">
-      <span>© 2026 Devizo</span>
-      <span>Fait en France, pour les artisans.</span>
+      <span>© 2026 Devizo · Fait en France, pour les artisans.</span>
+      <span><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgu">CGU/CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a></span>
     </div>
   </footer>
 

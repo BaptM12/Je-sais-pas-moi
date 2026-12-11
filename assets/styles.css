@@ -31,6 +31,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+[hidden] { display: none !important; }
+[id] { scroll-margin-top: 84px; }
 body {
   margin: 0;
   font-family: var(--font-body);
@@ -206,6 +208,9 @@ section { padding: 88px 0; }
 .plan li { padding: .35em 0 .35em 1.6em; position: relative; color: var(--ink-700); font-size: .95rem; }
 .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--orange-500); font-weight: 700; }
 .plan-tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .3em .7em; border-radius: 6px; background: var(--orange-500); color: #fff; margin-bottom: .8rem; align-self: flex-start; }
+.billing-toggle { display: inline-flex; gap: 4px; background: var(--cream-200); padding: 4px; border-radius: 999px; margin-bottom: 28px; }
+.billing-toggle button { border: 0; background: none; padding: .5em 1em; border-radius: 999px; font: 600 .88rem var(--font-body); cursor: pointer; color: var(--ink-700); }
+.billing-toggle button[aria-pressed="true"] { background: #fff; color: var(--ink-900); box-shadow: var(--shadow-sm); }
 .billing-note { text-align: center; color: var(--ink-500); margin-top: 24px; font-size: .92rem; }
 @media (max-width: 900px) { .pricing { grid-template-columns: 1fr; } .plan--hot { transform: none; } }
 

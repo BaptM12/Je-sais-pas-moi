@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nouveau devis — Devizo</title>
-  <meta name="description" content="Rédigez un devis d'artisan conforme en 2 minutes : dictée vocale, TVA automatique, mentions légales, export PDF.">
+  <title>Éditeur devis & factures — Devizo</title>
+  <meta name="description" content="Rédigez un devis ou une facture d'artisan conforme en 2 minutes : dictée vocale, TVA automatique, signature en ligne, export PDF et CSV.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
     <div class="container">
       <a href="index.html" class="logo" id="app-logo"><span class="logo-mark">D</span>Devizo</a>
       <div class="app-actions">
-        <select class="input" id="saved-select" aria-label="Mes devis enregistrés"><option value="">Mes devis</option></select>
+        <select class="input" id="saved-select" aria-label="Mes documents enregistrés"><option value="">Mes documents</option></select>
         <a class="btn btn--ghost btn--sm" id="account-link" href="account.html">Compte</a>
         <button class="btn btn--ghost btn--sm" id="btn-new" type="button">Nouveau</button>
         <button class="btn btn--ghost btn--sm" id="btn-save" type="button">Enregistrer</button>
@@ -26,9 +26,39 @@
     </div>
   </header>
 
+  <div class="guest-banner" id="guest-banner" hidden>
+    <span>Mode essai local · Sauvegardez dans le cloud et activez l'IA + signature en ligne.</span>
+    <a class="btn btn--accent btn--sm" href="account.html?next=app.html">Créer un compte gratuit (14 j)</a>
+  </div>
+
   <main class="workspace">
-    <h1 class="sr-only" style="position:absolute;left:-9999px">Éditeur de devis Devizo</h1>
+    <h1 class="sr-only" style="position:absolute;left:-9999px">Éditeur de devis et factures Devizo</h1>
     <div class="editor-col">
+      <!-- Suivi & actions rapides -->
+      <section class="panel doc-toolbar" aria-label="Actions du document">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" style="gap:6px">
+            <span class="doc-kind" id="doc-kind">DEVIS</span>
+            <strong id="doc-num-label"></strong>
+            <select class="input input--xs" id="doc-status" aria-label="Statut du document">
+              <option value="brouillon">Brouillon</option>
+              <option value="envoyé">Envoyé</option>
+              <option value="signé">Signé</option>
+              <option value="facturé">Facturé</option>
+              <option value="payé">Payé</option>
+            </select>
+          </div>
+          <div class="row" style="gap:6px">
+            <button class="btn btn--ghost btn--sm" id="btn-share" type="button" title="Lien de signature client">Faire signer</button>
+            <button class="btn btn--ghost btn--sm" id="btn-invoice" type="button" title="Transformer ce devis en facture">→ Facture</button>
+            <button class="btn btn--ghost btn--sm" id="btn-dup" type="button" title="Dupliquer">Dupliquer</button>
+            <button class="btn btn--ghost btn--sm" id="btn-csv" type="button" title="Export comptable CSV">CSV</button>
+            <button class="btn btn--ghost btn--sm" id="btn-del-doc" type="button" title="Supprimer ce document">Suppr.</button>
+          </div>
+        </div>
+        <div class="kpi-strip" id="kpi-strip"></div>
+      </section>
+
       <!-- 1. Dictée -->
       <section class="panel" aria-labelledby="h-dictee">
         <h2 id="h-dictee"><span class="num">1</span>Décrivez le chantier</h2>
@@ -57,12 +87,13 @@
         <p class="panel-sub">Les prix modifiés sont mémorisés pour vos prochains devis. Les lignes en orange sont à chiffrer.</p>
         <div class="row" style="margin-bottom:12px">
           <div class="field grow" style="min-width:200px">
-            <label for="site-type">Type de chantier (TVA)</label>
+            <label for="site-type">Régime TVA / Type de chantier</label>
             <select class="input" id="site-type">
               <option value="10">Rénovation logement + de 2 ans — 10 %</option>
               <option value="5.5">Rénovation énergétique — 5,5 %</option>
               <option value="20">Neuf, local pro, fourniture — 20 %</option>
-              <option value="0">Franchise de TVA (micro) — 0 %</option>
+              <option value="0">Franchise de TVA (art. 293 B) — 0 %</option>
+              <option value="autoliq">Sous-traitance BTP (autoliquidation) — 0 %</option>
             </select>
           </div>
         </div>
@@ -84,26 +115,35 @@
       <section class="panel" aria-labelledby="h-client">
         <h2 id="h-client"><span class="num">3</span>Client et chantier</h2>
         <div class="grid-2" style="margin-top:12px">
-          <div class="field"><label for="c-name">Nom du client</label><input class="input" id="c-name" data-bind="client.name" placeholder="Mme Martin"></div>
+          <div class="field"><label for="c-type">Type de client</label>
+            <select class="input" id="c-type" data-bind="client.type"><option value="particulier">Particulier</option><option value="pro">Professionnel (B2B)</option></select>
+          </div>
+          <div class="field" id="c-siren-wrap" hidden><label for="c-siren">SIREN du client (obligatoire B2B)</label><input class="input" id="c-siren" data-bind="client.siren" placeholder="123 456 789" inputmode="numeric"></div>
+          <div class="field"><label for="c-name">Nom / Raison sociale</label><input class="input" id="c-name" data-bind="client.name" placeholder="Mme Martin"></div>
           <div class="field"><label for="c-email">Email</label><input class="input" id="c-email" data-bind="client.email" type="email" placeholder="client@email.fr"></div>
           <div class="field full"><label for="c-address">Adresse du chantier</label><input class="input" id="c-address" data-bind="client.address" placeholder="12 rue des Lilas, 69003 Lyon"></div>
-          <div class="field full"><label for="q-object">Objet du devis</label><input class="input" id="q-object" data-bind="object" placeholder="Rénovation salle de bain"></div>
-          <div class="field"><label for="q-validity">Validité (jours)</label><input class="input" id="q-validity" data-bind="validity" type="number" min="1" value="30"></div>
-          <div class="field"><label for="q-deposit">Acompte à la signature (%)</label><input class="input" id="q-deposit" data-bind="deposit" type="number" min="0" max="100" value="30"></div>
-          <div class="field"><label for="q-start">Début des travaux</label><input class="input" id="q-start" data-bind="start" placeholder="Sous 3 semaines après signature"></div>
-          <div class="field"><label for="q-duration">Durée estimée</label><input class="input" id="q-duration" data-bind="duration" placeholder="4 jours"></div>
+          <div class="field full"><label for="q-object">Objet</label><input class="input" id="q-object" data-bind="object" placeholder="Rénovation salle de bain"></div>
+          <div class="field quote-only"><label for="q-validity">Validité (jours)</label><input class="input" id="q-validity" data-bind="validity" type="number" min="1" value="30"></div>
+          <div class="field quote-only"><label for="q-deposit">Acompte à la signature (%)</label><input class="input" id="q-deposit" data-bind="deposit" type="number" min="0" max="100" value="30"></div>
+          <div class="field quote-only"><label for="q-start">Début des travaux</label><input class="input" id="q-start" data-bind="start" placeholder="Sous 3 semaines après signature"></div>
+          <div class="field quote-only"><label for="q-duration">Durée estimée</label><input class="input" id="q-duration" data-bind="duration" placeholder="4 jours"></div>
+          <div class="field invoice-only" hidden><label for="f-workdate">Date d'exécution</label><input class="input" id="f-workdate" data-bind="workDate" type="date"></div>
+          <div class="field invoice-only" hidden><label for="f-duedays">Échéance (jours)</label><input class="input" id="f-duedays" data-bind="dueDays" type="number" min="0" value="30"></div>
+          <div class="field invoice-only" hidden><label for="f-deppaid">Acompte déjà versé (€ TTC)</label><input class="input" id="f-deppaid" data-bind="depositPaid" type="number" min="0" step="any" value="0"></div>
         </div>
       </section>
 
       <!-- 4. Entreprise -->
       <details class="panel" id="company-panel">
         <summary><h2><span class="num">4</span>Votre entreprise <span class="profile-status" id="profile-status">À compléter</span></h2></summary>
-        <p class="panel-sub">Rempli une seule fois, enregistré sur cet appareil.</p>
+        <p class="panel-sub">Rempli une seule fois, enregistré pour vos prochains documents.</p>
         <div class="grid-2">
           <div class="field"><label for="co-name">Raison sociale</label><input class="input" id="co-name" data-co="name" placeholder="Dupont Plomberie"></div>
           <div class="field"><label for="co-form">Forme juridique</label>
             <select class="input" id="co-form" data-co="form"><option>Micro-entreprise</option><option>EI</option><option>EURL</option><option>SARL</option><option>SASU</option><option>SAS</option></select>
           </div>
+          <div class="field"><label for="co-capital">Capital social (si société)</label><input class="input" id="co-capital" data-co="capital" placeholder="5 000 €"></div>
+          <div class="field"><label for="co-rcs">RCS / RM + ville</label><input class="input" id="co-rcs" data-co="rcs" placeholder="RCS Lyon 123 456 789"></div>
           <div class="field full"><label for="co-address">Adresse</label><input class="input" id="co-address" data-co="address" placeholder="5 avenue Jean Jaurès, 69007 Lyon"></div>
           <div class="field"><label for="co-siret">SIRET</label><input class="input" id="co-siret" data-co="siret" placeholder="123 456 789 00012" inputmode="numeric"></div>
           <div class="field"><label for="co-vat">N° TVA intracom.</label><input class="input" id="co-vat" data-co="vat" placeholder="FR12345678901"></div>
@@ -112,6 +152,8 @@
           <div class="field"><label for="co-insurer">Assureur décennale</label><input class="input" id="co-insurer" data-co="insurer" placeholder="Nom de l'assureur"></div>
           <div class="field"><label for="co-policy">N° de police</label><input class="input" id="co-policy" data-co="policy" placeholder="N° du contrat"></div>
           <div class="field full"><label for="co-zone">Couverture géographique</label><input class="input" id="co-zone" data-co="zone" placeholder="France métropolitaine"></div>
+          <div class="field"><label for="co-iban">IBAN (virements)</label><input class="input" id="co-iban" data-co="iban" placeholder="FR76 …"></div>
+          <div class="field"><label for="co-color">Couleur du PDF</label><input class="input" id="co-color" data-co="color" type="color" value="#f26a1b" style="height:40px;padding:4px"></div>
           <div class="field full"><label for="co-payment">Conditions de paiement</label><input class="input" id="co-payment" data-co="payment" placeholder="Solde à réception de facture, par virement"></div>
         </div>
       </details>
@@ -119,7 +161,7 @@
 
     <div class="preview-col">
       <div class="preview-head"><span>Aperçu en direct</span><span id="preview-total"></span></div>
-      <article class="paper" id="paper" aria-label="Aperçu du devis"></article>
+      <article class="paper" id="paper" aria-label="Aperçu du document"></article>
     </div>
   </main>
 
@@ -127,6 +169,7 @@
 
   <script src="assets/catalog.js"></script>
   <script src="assets/parser.js"></script>
+  <script src="assets/render.js"></script>
   <script src="assets/api.js"></script>
   <script src="assets/app.js"></script>
 </body>

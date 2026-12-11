@@ -1,7 +1,14 @@
-// Devizo — Stripe via l'API REST (sans SDK) : Checkout, portail client, webhooks.
+// Devizo — Stripe via l'API REST (sans SDK) : Checkout (mensuel/annuel), portail client, webhooks.
 const crypto = require("node:crypto");
 
-const PRICES = { solo: process.env.STRIPE_PRICE_SOLO, pro: process.env.STRIPE_PRICE_PRO, team: process.env.STRIPE_PRICE_TEAM };
+const PLANS = ["solo", "pro", "team"];
+const priceId = (plan, interval = "month") => {
+  if (!PLANS.includes(plan)) return null;
+  if (interval === "year") {
+    return process.env[`STRIPE_PRICE_${plan.toUpperCase()}_YEAR`] || process.env[`STRIPE_PRICE_${plan.toUpperCase()}`] || null;
+  }
+  return process.env[`STRIPE_PRICE_${plan.toUpperCase()}`] || null;
+};
 const enabled = () => !!process.env.STRIPE_SECRET_KEY;
 
 async function stripe(pathname, params) {
@@ -9,20 +16,23 @@ async function stripe(pathname, params) {
     method: "POST",
     headers: { Authorization: "Bearer " + process.env.STRIPE_SECRET_KEY, "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params),
+    signal: AbortSignal.timeout(15000),
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error?.message || "Erreur Stripe");
   return json;
 }
 
-function checkoutSession(user, plan, baseUrl) {
-  if (!PRICES[plan]) throw new Error("Formule inconnue ou prix Stripe non configuré");
+function checkoutSession(user, plan, baseUrl, interval = "month") {
+  const price = priceId(plan, interval);
+  if (!price) throw new Error("Formule inconnue ou prix Stripe non configuré");
   const p = {
     mode: "subscription",
-    "line_items[0][price]": PRICES[plan],
+    "line_items[0][price]": price,
     "line_items[0][quantity]": "1",
     client_reference_id: String(user.id),
     "metadata[plan]": plan,
+    "metadata[interval]": interval === "year" ? "year" : "month",
     "subscription_data[metadata][plan]": plan,
     "subscription_data[metadata][user_id]": String(user.id),
     allow_promotion_codes: "true",
@@ -36,7 +46,6 @@ function checkoutSession(user, plan, baseUrl) {
 const portalSession = (user, baseUrl) =>
   stripe("billing_portal/sessions", { customer: user.stripe_customer_id, return_url: baseUrl + "/account.html" });
 
-// Vérifie l'en-tête Stripe-Signature (HMAC-SHA256 de "timestamp.payload").
 function verifyWebhook(rawBody, header, secret = process.env.STRIPE_WEBHOOK_SECRET, tolerance = 300) {
   if (!secret || !header) return false;
   const parts = Object.fromEntries(header.split(",").map(kv => kv.split("=")).filter(([k]) => k === "t").map(([k, v]) => [k, v]));
@@ -46,9 +55,9 @@ function verifyWebhook(rawBody, header, secret = process.env.STRIPE_WEBHOOK_SECR
   return sigs.some(s => s.length === expected.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
 }
 
-// Applique un événement Stripe à la base.
 function applyEvent(db, event) {
-  const o = event.data.object;
+  const o = event?.data?.object;
+  if (!o) return;
   if (event.type === "checkout.session.completed" && o.client_reference_id) {
     db.prepare("UPDATE users SET stripe_customer_id = ?, plan = ?, sub_status = 'active' WHERE id = ?")
       .run(o.customer, o.metadata?.plan || null, +o.client_reference_id);
@@ -59,4 +68,4 @@ function applyEvent(db, event) {
   }
 }
 
-module.exports = { enabled, checkoutSession, portalSession, verifyWebhook, applyEvent };
+module.exports = { enabled, PLANS, checkoutSession, portalSession, verifyWebhook, applyEvent };

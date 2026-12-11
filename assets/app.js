@@ -1,23 +1,17 @@
-// Devizo — éditeur de devis (100 % navigateur, données stockées en localStorage).
+// Devizo — éditeur de devis & factures (mode cloud connecté ou mode essai/démo localStorage).
 (() => {
   const CATALOG = window.DEVIZO_CATALOG;
   const { parseQuote, normalize } = window.DevizoParser;
+  const { computeTotals, renderPaper, eur, pct, esc } = window.DevizoRender;
   const $ = id => document.getElementById(id);
   const LS = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
   };
-
-  const eur = n => (Math.round(n * 100) / 100).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
-  const pct = n => n.toLocaleString("fr-FR") + " %";
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmtDate = d => new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
   const uid = () => Math.random().toString(36).slice(2, 9);
   const UNITS = ["u", "m²", "ml", "h", "forfait", "jour", "lot"];
   const VATS = [20, 10, 5.5, 0];
 
-  // State ------------------------------------------------------------------
-  // cloud = connecté au serveur (comptes + IA) ; sinon mode démo, tout en localStorage.
   let cloud = false, quotesCache = {}, profileTimer;
   let company = LS.get("devizo_company", {});
   let prices = LS.get("devizo_prices", {});
@@ -30,41 +24,25 @@
       .catch(() => toast("Échec de la sauvegarde du profil")), 600);
   }
 
-  function nextNumber() {
+  function nextNumber(kind = "devis") {
     const year = new Date().getFullYear();
-    const max = Object.keys(quotesCache).filter(n => n.startsWith(`D-${year}-`)).reduce((m, n) => Math.max(m, +n.split("-")[2] || 0), 0);
-    return `D-${year}-${String(max + 1).padStart(4, "0")}`;
+    const prefix = `${kind === "facture" ? "F" : "D"}-${year}-`;
+    const max = Object.keys(quotesCache).filter(n => n.startsWith(prefix)).reduce((m, n) => Math.max(m, +n.split("-")[2] || 0), 0);
+    return `${prefix}${String(max + 1).padStart(4, "0")}`;
   }
 
-  function freshState() {
-    const number = nextNumber();
+  function freshState(kind = "devis") {
     return {
-      number, date: new Date().toISOString(), lines: [], siteType: "10",
-      client: { name: "", email: "", address: "" }, object: "", validity: 30, deposit: 30, start: "", duration: "",
+      kind, status: "brouillon", number: nextNumber(kind), date: new Date().toISOString(), lines: [], siteType: "10",
+      client: { type: "particulier", siren: "", name: "", email: "", address: "" },
+      object: "", validity: 30, deposit: 30, start: "", duration: "",
+      workDate: new Date().toISOString().slice(0, 10), dueDays: 30, depositPaid: 0, fromQuote: "",
     };
   }
 
-  const defaultVat = () => parseFloat(state.siteType);
+  const defaultVat = () => (state.siteType === "0" || state.siteType === "autoliq" ? 0 : parseFloat(state.siteType));
   const priceFor = item => (prices[item.id] ?? item.price);
-
-  function addLine(l) {
-    state.lines.push({ id: uid(), vat: defaultVat(), ...l });
-  }
-
-  // Totals -----------------------------------------------------------------
-  function totals() {
-    const byVat = {};
-    let ht = 0;
-    for (const l of state.lines) {
-      const t = (+l.qty || 0) * (+l.price || 0);
-      ht += t;
-      byVat[l.vat] = (byVat[l.vat] || 0) + t;
-    }
-    const vatLines = Object.entries(byVat).filter(([r]) => +r > 0).map(([r, base]) => ({ rate: +r, base, amount: base * r / 100 }));
-    const vat = vatLines.reduce((s, v) => s + v.amount, 0);
-    const ttc = ht + vat;
-    return { ht, vatLines, vat, ttc, deposit: ttc * (+state.deposit || 0) / 100 };
-  }
+  const addLine = l => state.lines.push({ id: uid(), vat: defaultVat(), ...l });
 
   // Lines editor -------------------------------------------------------------
   function renderLines() {
@@ -102,7 +80,7 @@
     renderLines(); renderPreview();
   });
 
-  // Dictation -> lines ---------------------------------------------------------
+  // Dictation -> lines -------------------------------------------------------
   $("btn-generate").addEventListener("click", async () => {
     const text = $("dictation").value.trim();
     if (!text) { toast("Décrivez d'abord le chantier."); $("dictation").focus(); return; }
@@ -133,12 +111,11 @@
     const trades = [...new Set(parsed.map(p => CATALOG.find(c => c.id === p.catalogId)?.trade).filter(t => t && t !== "Divers"))];
     return trades.length ? "Travaux : " + trades.slice(0, 3).join(", ").toLowerCase() : "";
   }
-
   document.querySelectorAll("#examples .chip").forEach(chip => chip.addEventListener("click", () => {
     $("dictation").value = chip.dataset.ex; $("dictation").focus();
   }));
 
-  // Voice (Web Speech API) -----------------------------------------------------
+  // Voice (Web Speech API) ---------------------------------------------------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SR) {
     const mic = $("mic-btn"); mic.hidden = false;
@@ -162,7 +139,7 @@
     });
   }
 
-  // Catalog search -------------------------------------------------------------
+  // Catalog search -----------------------------------------------------------
   const search = $("catalog-search"), suggest = $("suggest");
   let results = [], active = -1;
   function showSuggest() {
@@ -202,28 +179,46 @@
   }
   $("btn-free-line").addEventListener("click", () => freeLine());
 
-  // Site type (TVA) ------------------------------------------------------------
+  // Site type (TVA) ----------------------------------------------------------
   $("site-type").addEventListener("change", e => {
     state.siteType = e.target.value;
     state.lines.forEach(l => (l.vat = defaultVat()));
     renderLines(); renderPreview();
   });
 
-  // Client / quote fields -------------------------------------------------------
+  // Client / quote fields ----------------------------------------------------
+  function syncVisibility() {
+    const isInv = state.kind === "facture";
+    const isPro = state.client.type === "pro";
+    $("doc-kind").textContent = isInv ? "FACTURE" : "DEVIS";
+    $("doc-kind").classList.toggle("invoice", isInv);
+    $("doc-num-label").textContent = state.number;
+    $("doc-status").value = state.status || "brouillon";
+    $("btn-invoice").hidden = isInv;
+    $("btn-share").hidden = isInv;
+    $("c-siren-wrap").hidden = !isPro;
+    document.querySelectorAll(".quote-only").forEach(el => (el.hidden = isInv));
+    document.querySelectorAll(".invoice-only").forEach(el => (el.hidden = !isInv));
+  }
+
   document.querySelectorAll("[data-bind]").forEach(el => el.addEventListener("input", () => {
     const path = el.dataset.bind.split(".");
     if (path.length === 2) state[path[0]][path[1]] = el.value; else state[path[0]] = el.value;
-    renderPreview();
+    syncVisibility(); renderPreview();
   }));
+  $("doc-status").addEventListener("change", e => { state.status = e.target.value; save(true); });
+
   function fillForm() {
+    if (!state.client.type) state.client.type = "particulier";
     document.querySelectorAll("[data-bind]").forEach(el => {
       const path = el.dataset.bind.split(".");
-      el.value = path.length === 2 ? state[path[0]][path[1]] : state[path[0]];
+      el.value = (path.length === 2 ? state[path[0]][path[1]] : state[path[0]]) ?? "";
     });
     $("site-type").value = state.siteType;
+    syncVisibility();
   }
 
-  // Company profile -------------------------------------------------------------
+  // Company profile ----------------------------------------------------------
   document.querySelectorAll("[data-co]").forEach(el => el.addEventListener("input", () => {
     company[el.dataset.co] = el.value; persistProfile(); updateProfileStatus(); renderPreview();
   }));
@@ -235,116 +230,150 @@
     return ok;
   }
 
-  // Preview -----------------------------------------------------------------------
+  // Preview ------------------------------------------------------------------
   function renderPreview() {
-    const t = totals();
-    const isFranchise = state.siteType === "0";
-    const validUntil = new Date(new Date(state.date).getTime() + (+state.validity || 30) * 864e5);
-    const c = company;
-    $("preview-total").textContent = state.lines.length ? `${eur(t.ttc)} ${isFranchise ? "net" : "TTC"}` : "";
-    $("paper").innerHTML = `
-      <div class="paper-top">
-        <div class="paper-company">
-          <b>${esc(c.name) || '<span class="paper-muted">Votre entreprise</span>'}</b>
-          ${[esc(c.form), esc(c.address), [c.phone, c.email].filter(Boolean).map(esc).join(" · "),
-             [c.siret && "SIRET " + esc(c.siret), c.vat && !isFranchise && "TVA " + esc(c.vat)].filter(Boolean).join(" · ")]
-            .filter(Boolean).join("<br>")}
-        </div>
-        <div class="paper-title">
-          <h3>DEVIS</h3>
-          <div>N° ${esc(state.number)}</div>
-          <div class="paper-muted">Émis le ${fmtDate(state.date)}</div>
-          <div class="paper-muted">Valable jusqu'au ${fmtDate(validUntil)}</div>
-        </div>
-      </div>
-      <div class="paper-client">
-        <div class="lbl">Client</div>
-        <b>${esc(state.client.name) || '<span class="paper-muted">Nom du client</span>'}</b><br>
-        ${esc(state.client.address)}${state.client.email ? "<br>" + esc(state.client.email) : ""}
-      </div>
-      ${state.object ? `<div class="paper-object"><b>Objet :</b> ${esc(state.object)}</div>` : ""}
-      <table>
-        <thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">PU HT</th>${isFranchise ? "" : '<th class="r">TVA</th>'}<th class="r">Total HT</th></tr></thead>
-        <tbody>
-          ${state.lines.length ? state.lines.map(l => `
-            <tr><td>${esc(l.label) || "—"}</td><td class="r">${(+l.qty || 0).toLocaleString("fr-FR")} ${esc(l.unit)}</td><td class="r">${eur(+l.price || 0)}</td>
-            ${isFranchise ? "" : `<td class="r">${pct(+l.vat)}</td>`}<td class="r">${eur((+l.qty || 0) * (+l.price || 0))}</td></tr>`).join("")
-            : `<tr class="paper-empty"><td colspan="5">Les lignes du devis apparaîtront ici</td></tr>`}
-        </tbody>
-      </table>
-      <div class="paper-totals">
-        <div><span>Total HT</span><span>${eur(t.ht)}</span></div>
-        ${t.vatLines.map(v => `<div><span>TVA ${pct(v.rate)} sur ${eur(v.base)}</span><span>${eur(v.amount)}</span></div>`).join("")}
-        <div class="grand"><span>Total ${isFranchise ? "net" : "TTC"}</span><span>${eur(t.ttc)}</span></div>
-        ${+state.deposit ? `<div><span>Acompte à la signature (${pct(+state.deposit)})</span><span>${eur(t.deposit)}</span></div>` : ""}
-      </div>
-      <div class="paper-legal">
-        ${isFranchise ? "<p><b>TVA non applicable, art. 293 B du CGI.</b></p>" : ""}
-        ${state.start ? `<p>Début des travaux : ${esc(state.start)}${state.duration ? " · Durée estimée : " + esc(state.duration) : ""}</p>` : state.duration ? `<p>Durée estimée : ${esc(state.duration)}</p>` : ""}
-        <p>Conditions de paiement : ${esc(c.payment) || "solde à réception de facture"}. En cas de retard, pénalités au taux légal en vigueur et indemnité forfaitaire de 40 € pour frais de recouvrement (clients professionnels).</p>
-        ${c.insurer ? `<p>Assurance décennale : ${esc(c.insurer)}${c.policy ? ", police n° " + esc(c.policy) : ""}${c.zone ? ", couverture : " + esc(c.zone) : ""}.</p>` : ""}
-        <p>Devis gratuit. Toute modification fera l'objet d'un avenant.</p>
-      </div>
-      <div class="paper-sign">
-        <div>L'entreprise</div>
-        <div>Le client — date, signature et mention manuscrite<br>« Devis reçu avant l'exécution des travaux, bon pour accord »</div>
-      </div>`;
+    const t = computeTotals(state);
+    const noVat = state.siteType === "0" || state.siteType === "autoliq";
+    $("preview-total").textContent = state.lines.length ? `${eur(t.ttc)} ${noVat ? "net" : "TTC"}` : "";
+    $("paper").innerHTML = renderPaper(state, company);
   }
 
-  // Save / load / new / print -------------------------------------------------------
+  // Save / load / toolbar actions --------------------------------------------
   function refreshSaved() {
     const sel = $("saved-select");
     const entries = Object.values(quotesCache).sort((a, b) => b.number.localeCompare(a.number));
-    sel.innerHTML = `<option value="">Mes devis (${entries.length})</option>` +
-      entries.map(q => `<option value="${esc(q.number)}">${esc(q.number)} · ${esc(q.client.name || "Sans nom")}</option>`).join("");
+    sel.innerHTML = `<option value="">Mes documents (${entries.length})</option>` +
+      entries.map(q => `<option value="${esc(q.number)}">${esc(q.number)} · ${esc(q.client?.name || "Sans nom")} (${esc(q.status || "brouillon")})</option>`).join("");
+    let signed = 0, pending = 0, paid = 0;
+    for (const q of entries) {
+      const tot = computeTotals(q).ttc;
+      if (q.kind === "facture") { const t = computeTotals(q); if (q.status === "payé") paid += t.ttc; else pending += t.netDue; }
+      else if (q.status === "signé") signed += tot;
+    }
+    $("kpi-strip").innerHTML = `<span>Signés : <b>${eur(signed)}</b></span><span>Factures en attente : <b>${eur(pending)}</b></span><span>Encaissé : <b>${eur(paid)}</b></span>`;
   }
+
   function save(silent) {
     quotesCache[state.number] = JSON.parse(JSON.stringify(state));
     refreshSaved();
-    const done = () => { if (!silent) toast(`Devis ${state.number} enregistré`); };
+    const done = () => { if (!silent) toast(`${state.kind === "facture" ? "Facture" : "Devis"} ${state.number} enregistré`); };
     if (!cloud) { LS.set("devizo_quotes", quotesCache); return done(); }
-    window.DevizoAPI.call("PUT", "quotes/" + state.number, state).then(done).catch(e => toast("Échec de l'enregistrement : " + e.message));
+    return window.DevizoAPI.call("PUT", "quotes/" + state.number, state).then(done).catch(e => toast("Échec de l'enregistrement : " + e.message));
   }
+
   $("btn-save").addEventListener("click", () => save(false));
   $("btn-new").addEventListener("click", () => {
     if (state.lines.length) save(true);
-    state = freshState(); $("dictation").value = ""; fillForm(); renderLines(); renderPreview();
+    state = freshState("devis"); $("dictation").value = ""; fillForm(); renderLines(); renderPreview();
     toast("Nouveau devis " + state.number);
   });
   $("saved-select").addEventListener("change", e => {
     const q = quotesCache[e.target.value] && JSON.parse(JSON.stringify(quotesCache[e.target.value]));
     if (!q) return;
-    state = q; fillForm(); renderLines(); renderPreview(); toast(`Devis ${q.number} ouvert`);
+    state = { ...freshState(q.kind || "devis"), ...q };
+    fillForm(); renderLines(); renderPreview(); toast(`Document ${q.number} ouvert`);
   });
+
+  $("btn-dup").addEventListener("click", () => {
+    const copy = JSON.parse(JSON.stringify(state));
+    copy.kind = "devis"; copy.status = "brouillon"; copy.signature = null;
+    copy.number = nextNumber("devis"); copy.date = new Date().toISOString(); copy.fromQuote = "";
+    state = copy; fillForm(); renderLines(); renderPreview(); toast("Copie créée : " + state.number);
+  });
+
+  $("btn-invoice").addEventListener("click", () => {
+    if (!state.lines.length) { toast("Ajoutez des lignes avant de facturer."); return; }
+    const quoteNum = state.number;
+    const quoteTotals = computeTotals(state);
+    state.status = "facturé"; save(true);
+    const inv = JSON.parse(JSON.stringify(state));
+    inv.kind = "facture"; inv.status = "envoyé"; inv.fromQuote = quoteNum;
+    inv.number = nextNumber("facture"); inv.date = new Date().toISOString();
+    inv.workDate = new Date().toISOString().slice(0, 10); inv.dueDays = 30;
+    inv.depositPaid = state.status === "signé" || +state.deposit ? Math.round(quoteTotals.deposit * 100) / 100 : 0;
+    inv.signature = null;
+    state = inv; fillForm(); renderLines(); renderPreview(); save(true);
+    toast(`Facture ${state.number} créée depuis ${quoteNum}`);
+  });
+
+  $("btn-share").addEventListener("click", async () => {
+    if (!state.lines.length) { toast("Ajoutez des lignes avant de faire signer."); return; }
+    if (!cloud) { toast("Créez un compte gratuit pour envoyer un lien de signature en ligne."); return; }
+    await save(true);
+    try {
+      const { url } = await window.DevizoAPI.call("POST", `quotes/${state.number}/share`, {});
+      if (state.status === "brouillon") { state.status = "envoyé"; await save(true); fillForm(); }
+      await navigator.clipboard?.writeText(url).catch(() => {});
+      toast("Lien de signature copié ! Collez-le par SMS, WhatsApp ou email.");
+      prompt("Lien de signature à envoyer au client :", url);
+    } catch (e) { toast(e.message); }
+  });
+
+  $("btn-del-doc").addEventListener("click", async () => {
+    if (!quotesCache[state.number]) { state = freshState(); fillForm(); renderLines(); renderPreview(); return; }
+    if (!confirm(`Supprimer ${state.number} ?`)) return;
+    const num = state.number;
+    delete quotesCache[num];
+    if (cloud) await window.DevizoAPI.call("DELETE", "quotes/" + num).catch(() => {});
+    else LS.set("devizo_quotes", quotesCache);
+    state = freshState(); fillForm(); renderLines(); renderPreview(); refreshSaved();
+    toast(`${num} supprimé`);
+  });
+
+  $("btn-csv").addEventListener("click", () => {
+    const rows = [["Numero", "Type", "Date", "Client", "SIREN", "Statut", "Total_HT", "TVA", "Total_TTC"]];
+    for (const q of Object.values(quotesCache)) {
+      const t = computeTotals(q);
+      rows.push([q.number, q.kind || "devis", (q.date || "").slice(0, 10), q.client?.name || "", q.client?.siren || "", q.status || "brouillon", t.ht.toFixed(2), t.vat.toFixed(2), t.ttc.toFixed(2)]);
+    }
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `devizo-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+  });
+
   $("btn-print").addEventListener("click", () => {
     if (!state.lines.length) { toast("Ajoutez au moins une ligne avant d'exporter."); return; }
-    if (!updateProfileStatus()) toast("Astuce : complétez votre entreprise (SIRET, adresse) pour un devis conforme.");
+    if (!updateProfileStatus()) toast("Astuce : complétez votre entreprise (SIRET, adresse) pour un document conforme.");
     save(true);
     const prev = document.title;
-    document.title = `Devis ${state.number}${state.client.name ? " - " + state.client.name : ""}`;
+    document.title = `${state.kind === "facture" ? "Facture" : "Devis"} ${state.number}${state.client.name ? " - " + state.client.name : ""}`;
     window.print();
     document.title = prev;
   });
 
-  // Toast -----------------------------------------------------------------------------
   let toastTimer;
   function toast(msg) {
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
   }
 
-  // Init ------------------------------------------------------------------------------
+  // Init (permet d'essayer immédiatement + synchronisation des brouillons locaux dès connexion)
   (async () => {
     const me = await window.DevizoAPI.session();
-    if (me === "anonymous") { location.href = "account.html?next=app.html"; return; }
-    if (me !== "offline") {
+    if (me !== "offline" && me !== "anonymous") {
       cloud = true;
-      company = me.profile.company || {}; prices = me.profile.prices || {};
+      const localQuotes = LS.get("devizo_quotes", {});
+      const localCo = LS.get("devizo_company", {});
+      const localPrices = LS.get("devizo_prices", {});
+      company = Object.keys(me.profile.company || {}).length ? me.profile.company : localCo;
+      prices = Object.keys(me.profile.prices || {}).length ? me.profile.prices : localPrices;
+      if (Object.keys(company).length && !Object.keys(me.profile.company || {}).length) persistProfile();
       (await window.DevizoAPI.call("GET", "quotes")).forEach(q => (quotesCache[q.number] = q));
+      for (const [num, lq] of Object.entries(localQuotes)) {
+        if (!quotesCache[num]) {
+          quotesCache[num] = lq;
+          await window.DevizoAPI.call("PUT", "quotes/" + num, lq).catch(() => {});
+        }
+      }
+      localStorage.removeItem("devizo_quotes");
       $("account-link").textContent = me.hasAccess ? "Mon compte" : "Essai terminé";
     } else {
       quotesCache = LS.get("devizo_quotes", {});
-      $("account-link").textContent = "Mode démo";
+      if (me === "anonymous") $("guest-banner").hidden = false;
+      $("account-link").textContent = me === "anonymous" ? "Connexion" : "Mode démo";
+      if (me === "anonymous") $("account-link").href = "account.html?next=app.html";
     }
     fillCompany();
     if (!updateProfileStatus()) $("company-panel").open = true;
