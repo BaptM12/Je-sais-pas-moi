@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mon compte — Adjudic</title>
-  <meta name="description" content="Créez votre compte Adjudic (14 jours d'essai gratuit sans carte bancaire) ou gérez votre abonnement.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231554c0%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22monospace%22 font-weight=%22800%22 font-size=%2218%22 fill=%22white%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E">
+  <title>Mon compte — Jalon</title>
+  <meta name="description" content="Créez votre compte Jalon (14 jours d'essai gratuit sans carte bancaire) ou gérez votre abonnement.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
     .auth-card { max-width: 450px; margin: 52px auto; background: var(--paper); border: 1px solid var(--ink-200); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 32px; }
@@ -27,7 +27,7 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="index.html" class="logo"><span class="logo-mark">A</span>Adjudic</a>
+      <a href="index.html" class="logo"><img src="assets/logo.svg" alt="" class="logo-svg" width="30" height="30"><span>Jalon</span></a>
       <nav class="nav"><a href="app.html" class="btn btn--primary btn--sm" id="nav-app">Ouvrir la plateforme</a></nav>
     </div>
   </header>
@@ -52,7 +52,7 @@
     <!-- Espace abonné -->
     <section class="account-wrap" id="account" hidden>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
-        <h1 style="font-size:2rem;margin:0">Mon espace Adjudic</h1>
+        <h1 style="font-size:2rem;margin:0">Mon espace Jalon</h1>
         <div style="display:flex;gap:8px">
           <button class="btn btn--ghost btn--sm" id="btn-portal" type="button" hidden>Factures &amp; Abonnement Stripe</button>
           <button class="btn btn--ghost btn--sm" id="btn-logout" type="button">Se déconnecter</button>
@@ -79,7 +79,7 @@
             <h3>Croissance PME</h3>
             <p class="plan-desc">+ Générateur IA de Mémoires Techniques, DC1/DC2 pré-rempli et Pipeline CRM.</p>
             <div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div>
-            <button class="btn btn--primary" data-plan="croissance" type="button">Choisir Croissance PME</button>
+            <button class="btn btn--amber" data-plan="croissance" type="button">Choisir Croissance PME</button>
           </div>
           <div class="plan">
             <h3>Cabinet &amp; Multi-entités</h3>

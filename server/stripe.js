@@ -1,4 +1,4 @@
-// Adjudic — Stripe Billing via API REST (sans SDK) : Veille (49€), Croissance PME (99€), Cabinet (199€).
+// Jalon — Stripe Billing via API REST (sans SDK) : Veille (49€), Croissance PME (99€), Cabinet (199€).
 const crypto = require("node:crypto");
 
 const PLANS = ["veille", "croissance", "cabinet"];

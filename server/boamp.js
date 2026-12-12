@@ -1,4 +1,4 @@
-// Adjudic — connecteur serveur BOAMP Open Data avec cache SQLite (10 min) et repli hors-ligne.
+// Jalon — connecteur serveur BOAMP Open Data avec cache SQLite (10 min) et repli hors-ligne.
 const db = require("./db");
 const core = require("../assets/boamp-core");
 

@@ -1,7 +1,7 @@
-// Adjudic — gestion du compte utilisateur et de l'abonnement Stripe.
+// Jalon — gestion du compte utilisateur et de l'abonnement Stripe.
 (async () => {
   const $ = id => document.getElementById(id);
-  const { call, session } = window.AdjudicAPI;
+  const { call, session } = window.JalonAPI;
   const fmt = ts => new Date(ts).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   const PLAN_NAMES = { veille: "Veille & Go/No-Go", croissance: "Croissance PME", cabinet: "Cabinet & Multi-entités" };
 
@@ -18,7 +18,7 @@
       mode = m;
       $("tab-signup").setAttribute("aria-selected", String(m === "signup"));
       $("tab-login").setAttribute("aria-selected", String(m === "login"));
-      $("auth-title").textContent = m === "signup" ? "Créez votre compte PME" : "Connexion à Adjudic";
+      $("auth-title").textContent = m === "signup" ? "Créez votre compte PME" : "Connexion à Jalon";
       $("auth-submit").textContent = m === "signup" ? "Activer mes 14 jours gratuits" : "Se connecter";
       $("password").autocomplete = m === "signup" ? "new-password" : "current-password";
       $("auth-err").textContent = "";
@@ -50,7 +50,7 @@
     const checkout = params.get("checkout");
 
     $("acc-status").innerHTML = active
-      ? `<b>Abonnement ${PLAN_NAMES[u.plan] || "Adjudic"} actif</b>Accès illimité au radar BOAMP, au scoring Go/No-Go et au générateur de mémoires techniques.`
+      ? `<b>Abonnement ${PLAN_NAMES[u.plan] || "Jalon"} actif</b>Accès illimité au radar BOAMP, au scoring Go/No-Go et au générateur de mémoires techniques.`
       : checkout === "success"
         ? `<b>Paiement confirmé</b>Votre abonnement est en cours d'activation par Stripe.`
         : u.hasAccess

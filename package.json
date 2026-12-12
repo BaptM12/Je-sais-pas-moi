@@ -1,8 +1,8 @@
 {
-  "name": "adjudic",
+  "name": "jalon",
   "version": "1.0.0",
   "private": true,
-  "description": "Adjudic — Veille BOAMP intelligente, score Go/No-Go, radar acheteur et génération de mémoire technique pour PME.",
+  "description": "Jalon — Veille BOAMP intelligente, score Go/No-Go, radar acheteur et génération de mémoire technique pour PME.",
   "engines": {
     "node": ">=22.13"
   },

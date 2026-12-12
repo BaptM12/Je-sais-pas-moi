@@ -3,154 +3,204 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Adjudic — Veille BOAMP, Score Go/No-Go & Mémoire Technique IA pour PME</title>
-  <meta name="description" content="Détectez en temps réel les appels d'offres publics (BOAMP & MAPA) gagnables par votre PME, analysez les titulaires sortants et générez votre mémoire technique sur-mesure.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231554c0%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22monospace%22 font-weight=%22800%22 font-size=%2218%22 fill=%22white%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E">
+  <title>Jalon — Remportez les marchés publics taillés pour votre PME</title>
+  <meta name="description" content="Connecté en direct au BOAMP : Jalon filtre les MAPA rentables, dévoile les titulaires de chaque acheteur et rédige votre mémoire technique sur-mesure.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="#" class="logo" id="logo-home"><span class="logo-mark">A</span>Adjudic</a>
+      <a href="#" class="logo" id="logo-home">
+        <img src="assets/logo.svg" alt="" class="logo-svg" width="30" height="30">
+        <span>Jalon</span>
+      </a>
       <nav class="nav">
-        <a href="#avantage">Pourquoi Adjudic</a>
+        <a href="#methode">Méthode</a>
+        <a href="#roi">Rentabilité</a>
         <a href="#comparatif">Comparatif</a>
         <a href="#tarifs">Tarifs</a>
-        <a href="#faq">FAQ</a>
         <a href="account.html?mode=login" id="nav-login">Connexion</a>
-        <a href="app.html" class="btn btn--primary btn--sm" id="nav-try">Explorer le BOAMP live →</a>
+        <a href="app.html" class="btn btn--primary btn--sm" id="nav-try">Ouvrir le radar BOAMP →</a>
       </nav>
     </div>
   </header>
 
   <main>
+    <!-- HERO : Product-is-the-demo + live BOAMP launcher -->
     <section class="hero">
       <div class="container">
         <div>
-          <p class="kicker">Marchés publics & MAPA · Pensé pour les PME (5–50 salariés)</p>
-          <h1>Ne répondez plus à l'aveugle. Ciblez les marchés publics que vous pouvez gagner.</h1>
-          <p class="lead">Connecté en direct à l'Open Data officiel du BOAMP, Adjudic filtre les marchés à votre taille, dévoile qui remporte les contrats chez chaque acheteur et rédige votre trame de mémoire technique alignée sur les vrais critères de notation.</p>
-          <div class="hero-cta">
-            <a href="app.html" class="btn btn--primary btn--lg" id="hero-open-app">Tester sur les marchés du jour →</a>
-            <a href="#comparatif" class="btn btn--ghost btn--lg" id="hero-compare">Voir la différence</a>
-          </div>
+          <p class="spec-code">BOAMP OPEN DATA · MARCHÉS PUBLICS PME</p>
+          <h1>Cessez de répondre <em>à l'aveugle</em>. Gagnez vos prochains marchés publics.</h1>
+          <p class="lead">Jalon scanne l'Open Data officiel du BOAMP en continu, calcule votre score Go/No-Go selon votre chiffre d'affaires, révèle qui remporte déjà les contrats chez chaque acheteur et structure votre mémoire technique sur ses critères réels.</p>
+
+          <form class="hero-launcher" id="hero-search-form">
+            <input type="search" id="hero-q" placeholder="Secteur ou dépt (ex : logiciel, 69…)" aria-label="Rechercher un appel d'offres BOAMP">
+            <button type="submit" class="btn btn--primary" id="hero-open-app">Scanner le BOAMP →</button>
+          </form>
+
           <div class="hero-proof">
             <span>Accès direct sans carte bancaire</span>
-            <span>Flux officiel BOAMP temps réel</span>
-            <span>Sans engagement 12/36 mois</span>
+            <span>Flux officiel BOAMP / DILA</span>
+            <span>Résiliable en 1 clic</span>
           </div>
         </div>
 
-        <aside class="showcase" aria-label="Exemple d'analyse Adjudic sur un marché MAPA">
-          <div class="showcase-top">
-            <div>
-              <span class="tag tag--mapa">MAPA · Services numériques</span>
-              <div class="showcase-title">Refonte & TMA du portail citoyen — Métropole de Lyon (69)</div>
-              <div class="showcase-meta mono">BOAMP 26-119840 · Budget estimé : 185 000 € HT · Échéance J-24</div>
-            </div>
-            <span class="verdict verdict--go">91/100 · GO</span>
-          </div>
-
-          <div class="crit-bars">
-            <div>
-              <div class="crit-row"><span>Valeur technique & méthodologie</span><span class="mono">55 %</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:55%"></div></div>
-            </div>
-            <div>
-              <div class="crit-row"><span>Prix des prestations</span><span class="mono">30 %</span></div>
-              <div class="bar-track"><div class="bar-fill bar-fill--price" style="width:30%"></div></div>
-            </div>
-            <div>
-              <div class="crit-row"><span>Numérique responsable & RGAA</span><span class="mono">15 %</span></div>
-              <div class="bar-track"><div class="bar-fill bar-fill--rse" style="width:15%"></div></div>
+        <!-- Workbench interactif Obsidian -->
+        <aside class="stage" aria-label="Simulateur interactif Jalon sur avis BOAMP">
+          <div class="stage-bar">
+            <span class="mono" style="font-size:.74rem;color:rgba(246,244,239,.62)">FIG. 01 · SIMULATEUR EN DIRECT</span>
+            <div class="persona-pills" role="group" aria-label="Choisir un profil PME">
+              <button type="button" class="persona-pill active" data-persona="it" id="p-it">PME IT · 12 sal.</button>
+              <button type="button" class="persona-pill" data-persona="btp" id="p-btp">BTP Énergie · 18 sal.</button>
+              <button type="button" class="persona-pill" data-persona="conseil" id="p-conseil">Conseil · 6 sal.</button>
             </div>
           </div>
 
-          <div class="showcase-intel">
-            <strong>Radar Acheteur :</strong> 3 marchés IT attribués à des PME régionales sur 12 mois (ticket moyen 83 000 € HT, aucun monopole grand groupe).
+          <div class="stage-head">
+            <div>
+              <span class="tag tag--mapa" id="st-badge" style="background:rgba(16,185,129,.16);color:#6EE7B7;border-color:rgba(16,185,129,.3)">MAPA · Marché adapté PME</span>
+              <div class="stage-title" id="st-title">Refonte &amp; TMA du portail citoyen — Métropole de Lyon (69)</div>
+              <div class="stage-meta mono" id="st-meta">BOAMP 26-119840 · Budget : 185 000 € HT · Échéance J-24</div>
+            </div>
+            <div class="ring-wrap" aria-label="Score Go / No-Go">
+              <svg class="ring-svg" viewBox="0 0 72 72">
+                <circle class="ring-bg" cx="36" cy="36" r="30"/>
+                <circle class="ring-fg" id="st-ring" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="17"/>
+              </svg>
+              <div class="ring-label"><span id="st-score">91</span><small id="st-verdict">GO</small></div>
+            </div>
           </div>
 
-          <div class="showcase-tabs" role="tablist">
-            <button type="button" class="active" data-demo-tab="go" id="demo-tab-go">Diagnostic Go/No-Go</button>
-            <button type="button" data-demo-tab="mem" id="demo-tab-mem">Extrait Mémoire Technique</button>
-            <button type="button" data-demo-tab="dc" id="demo-tab-dc">Fiche DC1 / DC2</button>
+          <div class="stage-tabs" role="tablist">
+            <button type="button" class="stage-tab active" data-demo-tab="go" id="demo-tab-go">01. Critères &amp; Go</button>
+            <button type="button" class="stage-tab" data-demo-tab="buyer" id="demo-tab-buyer">02. Radar Acheteur</button>
+            <button type="button" class="stage-tab" data-demo-tab="mem" id="demo-tab-mem">03. Mémoire &amp; DC1</button>
           </div>
-          <div class="showcase-snippet" id="demo-snippet">
-            <strong>Pourquoi y aller :</strong> Montant annuel (61 k€/an sur 36 mois) &lt; 15 % de votre CA · La technique + RSE pèsent 70 % de la note finale · 2 lots séparés permettant de candidater seul sur le Lot 1.
-          </div>
+
+          <div class="stage-body" id="demo-snippet"></div>
         </aside>
       </div>
     </section>
 
-    <section id="avantage" class="band">
+    <!-- Bande de confiance chiffrée -->
+    <div class="trust-strip">
+      <div class="container trust-grid">
+        <div class="trust-item"><strong>+400 000</strong><span>avis BOAMP analysables / an (Etalab 2.0)</span></div>
+        <div class="trust-item"><strong>20 sec</strong><span>pour qualifier un Go / No-Go sur critères réels</span></div>
+        <div class="trust-item"><strong>2× CA</strong><span>plafond légal vérifié (art. R2142-7 CCP)</span></div>
+        <div class="trust-item"><strong>100 %</strong><span>transparent : zéro commercial, zéro engagement</span></div>
+      </div>
+    </div>
+
+    <!-- Méthode : 3 jalons -->
+    <section id="methode">
       <div class="container">
-        <div class="section-head">
-          <h2>85 milliards d'euros par an. Et pourtant les PME abandonnent avant le dépôt.</h2>
-          <p>Les logiciels historiques noient les dirigeants sous 80 alertes brutes par matinée, et la rédaction d'un mémoire technique engloutit deux journées entières sans garantie. Adjudic réunit détection, décision et rédaction dans un seul flux.</p>
+        <div class="section-head reveal">
+          <p class="spec-code">FIG. 02 · DE L'AVIS AU DÉPÔT</p>
+          <h2>Trois jalons nets. <em>Zéro</em> heure perdue sur des marchés verrouillés.</h2>
+          <p>Les plateformes historiques vous inondent d'alertes brutes et vous laissent face à 80 pages de DCE. Jalon filtre l'essentiel avant même que vous ne téléchargiez un PDF.</p>
         </div>
-        <div class="pillars">
+
+        <div class="pillars reveal">
           <article class="pillar">
-            <span class="pillar-num">01 / FILTRAGE MAPA & SCORE GO/NO-GO</span>
-            <h3>Décidez en 20 secondes, pas en 2 heures</h3>
-            <p>Adjudic extrait automatiquement du JSON BOAMP le budget, les lots, la durée et les critères pondérés, puis confronte le marché à votre chiffre d'affaires, vos départements et vos certifications.</p>
+            <span class="pillar-num">JALON 01 / FILTRAGE MAPA</span>
+            <h3>Le barème réel extrait automatiquement</h3>
+            <p>Jalon lit directement les schémas XML/JSON officiels (`FNSimple` et `EFORMS`) : budget estimé, lots, durée, contacts et pondération exacte Valeur technique / Prix / RSE.</p>
           </article>
           <article class="pillar">
-            <span class="pillar-num">02 / RADAR ATTRIBUTIONS ACHETEUR</span>
-            <h3>Voyez qui gagne vraiment chez cet acheteur</h3>
-            <p>Avant d'investir 10 heures sur un dossier, consultez en un clic les avis d'attribution passés de l'organisme public : titulaires récurrents, PME retenues et montants attribués.</p>
+            <span class="pillar-num">JALON 02 / RADAR ACHETEUR</span>
+            <h3>Qui gagne vraiment chez cet organisme ?</h3>
+            <p>En un clic, interrogez l'historique des attributions BOAMP de l'acheteur : voyez si les contrats tournent entre PME locales ou si un sortant monopolise la place.</p>
           </article>
           <article class="pillar">
-            <span class="pillar-num">03 / MÉMOIRE TECHNIQUE SUR CRITÈRES</span>
-            <h3>Une pré-réponse structurée sur le barème réel</h3>
-            <p>Si la valeur technique vaut 55 % et la RSE 15 %, votre mémoire technique s'articule exactement sur ces chapitres, pré-rempli avec vos références vérifiables, votre DC1/DC2 et une question stratégique à poser à l'acheteur.</p>
+            <span class="pillar-num">JALON 03 / MÉMOIRE SUR CRITÈRES</span>
+            <h3>Un dossier structuré pour marquer des points</h3>
+            <p>Votre mémoire technique reprend exactement les sous-chapitres notés, avec vos références vérifiables, votre tableau DC1/DC2 pré-rempli et une question prête pour le profil acheteur.</p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="comparatif">
+    <!-- Simulateur ROI sombre -->
+    <section id="roi" class="band--dark">
       <div class="container">
-        <div class="section-head">
-          <h2>Pourquoi les PME quittent les plateformes « sur devis »</h2>
-          <p>Pas de commercial obligatoire, pas d'engagement de 24 mois, pas de facturation opaque à la page analysée.</p>
+        <div class="section-head reveal">
+          <p class="spec-code">FIG. 03 · CALCULATEUR DE RENTABILITÉ</p>
+          <h2>Un seul marché remporté finance <em>des années</em> d'abonnement.</h2>
+          <p>Calibrez votre objectif annuel ci-dessous : même à taux de transformation prudent, l'effet de levier sur une PME est immédiat.</p>
         </div>
-        <div class="compare-wrap">
+
+        <div class="roi-box reveal">
+          <div>
+            <div class="slider-field">
+              <div class="slider-head"><span>Montant moyen d'un MAPA ciblé</span><strong id="roi-ticket-val">85 000 € HT</strong></div>
+              <input class="range" type="range" id="roi-ticket" min="25000" max="250000" step="5000" value="85000" aria-label="Montant moyen d'un marché">
+            </div>
+            <div class="slider-field">
+              <div class="slider-head"><span>Candidatures déposées par an</span><strong id="roi-bids-val">12 dossiers / an</strong></div>
+              <input class="range" type="range" id="roi-bids" min="4" max="30" step="1" value="12" aria-label="Candidatures par an">
+            </div>
+            <p style="font-size:.84rem;margin:0">Hypothèse prudente : taux de succès de 20 % sur des dossiers qualifiés Go (&gt; 70/100) et ~8 h économisées par mémoire technique.</p>
+          </div>
+
+          <div class="roi-metrics">
+            <div class="roi-stat roi-stat--accent"><span>CA public potentiel / an</span><strong id="roi-ca">204 000 €</strong></div>
+            <div class="roi-stat"><span>Heures de rédaction sauvées</span><strong id="roi-hours">96 h / an</strong></div>
+            <div class="roi-stat"><span>Coût Jalon Croissance PME</span><strong>1 188 € / an</strong></div>
+            <div class="roi-stat roi-stat--accent"><span>Multiplicateur sur mise</span><strong id="roi-mult">171×</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparatif marché -->
+    <section id="comparatif" class="band">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="spec-code">FIG. 04 · MARCHÉ 2026</p>
+          <h2>Pourquoi les PME quittent les acteurs « sur devis »</h2>
+          <p>Pas de commercial obligatoire, pas d'engagement de 24 mois, pas de facturation au crédit opaque.</p>
+        </div>
+
+        <div class="compare-wrap reveal">
           <table class="compare">
             <thead>
               <tr>
-                <th>Critère décisif pour une PME</th>
-                <th class="us">Adjudic</th>
-                <th>Veille traditionnelle (DoubleTrade, Vecteur Plus…)</th>
-                <th>Outils IA de réponse seuls (Maître AO, Tenderbolt…)</th>
+                <th>Critère décisif</th>
+                <th class="us">Jalon</th>
+                <th>Veille classique (DoubleTrade, Vecteur Plus…)</th>
+                <th>Rédacteurs IA seuls (Maître AO, Tenderbolt…)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Tarif affiché & engagement</td>
+                <td>Tarif public &amp; liberté</td>
                 <td class="us">49 à 199 € HT/mois, résiliable en 1 clic</td>
-                <td>Sur devis (souvent 1 800 à 4 000 €/an, 12–24 mois)</td>
-                <td>Crédits limités / facturation au dossier ou sur devis</td>
+                <td>Sur devis (~1 800 à 4 500 €/an), engagement 12–24 mois</td>
+                <td>Quotas limités par dossier/page ou sur devis</td>
               </tr>
               <tr>
-                <td>Score Go/No-Go rapporté au CA PME</td>
-                <td class="us">Automatique dès la liste d'opportunités</td>
-                <td>Non (tri manuel de dizaines d'emails)</td>
-                <td>Seulement après import manuel du ZIP DCE</td>
+                <td>Score Go/No-Go calibré sur votre CA</td>
+                <td class="us">Automatique dès le scan BOAMP</td>
+                <td>Non (dizaines d'avis bruts par email)</td>
+                <td>Uniquement après upload manuel du ZIP DCE</td>
               </tr>
               <tr>
-                <td>Historique des gagnants par acheteur</td>
-                <td class="us">Intégré en direct (avis d'attribution BOAMP)</td>
-                <td>En option BI coûteuse</td>
+                <td>Historique des titulaires par acheteur</td>
+                <td class="us">Intégré en direct (avis d'attribution)</td>
+                <td>Option BI supplémentaire coûteuse</td>
                 <td>Absent</td>
               </tr>
               <tr>
-                <td>Trame Mémoire Technique + DC1/DC2</td>
-                <td class="us">Générée en 1 clic sur les critères pondérés</td>
-                <td>Absente (veille uniquement)</td>
-                <td>Oui, mais déconnectée de la veille amont</td>
+                <td>Mémoire Technique + fiche DC1/DC2</td>
+                <td class="us">Générés sur la pondération réelle, export Word/PDF</td>
+                <td>Absents (veille seule)</td>
+                <td>Oui, mais coupés de la détection amont</td>
               </tr>
             </tbody>
           </table>
@@ -158,11 +208,13 @@
       </div>
     </section>
 
-    <section id="tarifs" class="band">
+    <!-- Tarifs -->
+    <section id="tarifs">
       <div class="container">
-        <div class="section-head">
-          <h2>Un seul marché public remporté finance 15 ans d'abonnement.</h2>
-          <p>14 jours d'essai complet sans carte bancaire. Résiliable à tout moment depuis votre espace.</p>
+        <div class="section-head reveal">
+          <p class="spec-code">FIG. 05 · TARIFS TRANSPARENTS</p>
+          <h2>Clair, sans option cachée.</h2>
+          <p>14 jours d'essai intégral sans carte bancaire. Changez ou arrêtez quand vous voulez.</p>
         </div>
 
         <div class="billing-toggle" role="group" aria-label="Périodicité de facturation">
@@ -171,96 +223,89 @@
         </div>
 
         <div class="pricing">
-          <div class="plan">
-            <h3>Veille & Go/No-Go</h3>
+          <div class="plan reveal">
+            <h3>Veille &amp; Go/No-Go</h3>
             <p class="plan-desc">Pour surveiller votre territoire et qualifier vite les bons MAPA.</p>
             <div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div>
             <ul>
               <li>Recherche BOAMP temps réel illimitée</li>
-              <li>Filtre spécial MAPA / marchés PME</li>
-              <li>Score Go/No-Go sur votre profil</li>
+              <li>Filtre spécial MAPA / format PME</li>
+              <li>Score Go/No-Go calibré sur votre ADN</li>
               <li>Radar des titulaires par acheteur</li>
               <li>Jusqu'à 5 radars sauvegardés</li>
             </ul>
             <a href="account.html?plan=veille&billing=month" class="btn btn--ghost plan-cta" data-plan="veille" id="plan-veille">Démarrer l'essai</a>
           </div>
 
-          <div class="plan plan--featured">
+          <div class="plan plan--featured reveal">
             <span class="plan-tag">CŒUR DE CIBLE PME</span>
             <h3>Croissance PME</h3>
-            <p class="plan-desc">De la détection BOAMP jusqu'au mémoire technique prêt à finaliser.</p>
+            <p class="plan-desc">De la détection BOAMP jusqu'au mémoire technique prêt à déposer.</p>
             <div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div>
             <ul>
-              <li>Tout Veille & Go/No-Go (radars illimités)</li>
+              <li>Tout Veille &amp; Go/No-Go (radars illimités)</li>
               <li>Générateur IA de Mémoires Techniques</li>
-              <li>Pré-remplissage candidature DC1 / DC2</li>
-              <li>Question stratégique acheteur prête à l'envoi</li>
-              <li>Pipeline CRM des candidatures & export CSV/Word/PDF</li>
+              <li>Fiche candidature DC1 / DC2 pré-remplie</li>
+              <li>Question stratégique prête pour l'acheteur</li>
+              <li>Pipeline CRM &amp; exports Word / PDF A4 / CSV</li>
             </ul>
-            <a href="account.html?plan=croissance&billing=month" class="btn btn--primary plan-cta" data-plan="croissance" id="plan-croissance">Essayer 14 jours gratuits</a>
+            <a href="account.html?plan=croissance&billing=month" class="btn btn--amber plan-cta" data-plan="croissance" id="plan-croissance">Essayer 14 jours gratuits</a>
           </div>
 
-          <div class="plan">
-            <h3>Cabinet & Multi-entités</h3>
+          <div class="plan reveal">
+            <h3>Cabinet &amp; Multi-entités</h3>
             <p class="plan-desc">Pour consultants marchés publics et groupes multi-agences.</p>
             <div class="price"><span data-price="199|159">199</span> € <small>HT / mois</small></div>
             <ul>
               <li>Tout Croissance PME</li>
-              <li>Quotas de génération IA étendus (250/j)</li>
+              <li>Quotas IA étendus (250 générations/jour)</li>
               <li>Exports marque blanche Word / PDF</li>
               <li>Accompagnement paramétrage initial</li>
             </ul>
             <a href="account.html?plan=cabinet&billing=month" class="btn btn--ghost plan-cta" data-plan="cabinet" id="plan-cabinet">Démarrer l'essai</a>
           </div>
         </div>
-        <p class="billing-note">Facturation française avec TVA récupérable. Paiement sécurisé Stripe.</p>
+        <p class="billing-note">Facturation française avec TVA récupérable · Paiement sécurisé Stripe.</p>
       </div>
     </section>
 
-    <section id="faq">
+    <!-- FAQ -->
+    <section id="faq" class="band">
       <div class="container">
-        <div class="section-head"><h2>Questions fréquentes</h2></div>
+        <div class="section-head reveal">
+          <p class="spec-code">FIG. 06 · QUESTIONS FRÉQUENTES</p>
+          <h2>Réponses directes</h2>
+        </div>
         <div class="faq">
-          <details>
-            <summary>D'où proviennent les appels d'offres affichés dans Adjudic ?</summary>
-            <p>Directement de l'API officielle Open Data du BOAMP opérée par la DILA (Direction de l'information légale et administrative — Services du Premier ministre), enrichie par notre moteur d'extraction des critères, montants, lots et avis d'attribution.</p>
-          </details>
-          <details>
-            <summary>Est-il légal d'utiliser l'IA pour préparer un mémoire technique de marché public ?</summary>
-            <p>Oui. Aucune disposition du Code de la commande publique n'interdit l'assistance logicielle ou IA à la rédaction. Le candidat reste garant de l'exactitude des moyens, références et engagements déclarés : c'est pourquoi Adjudic injecte uniquement votre profil réel et balise clairement les éléments spécifiques au CCTP à compléter.</p>
-          </details>
-          <details>
-            <summary>Une petite PME ou un nouvel entrant a-t-il vraiment ses chances ?</summary>
-            <p>C'est précisément la raison d'être du filtre MAPA (&lt; seuils européens) et du Radar Acheteur : l'acheteur public n'a pas le droit d'exiger un chiffre d'affaires supérieur à 2 fois le montant estimé du marché (art. R2142-7 du CCP), et l'allotissement est la règle pour favoriser les PME.</p>
-          </details>
-          <details>
-            <summary>Adjudic dépose-t-il le pli à ma place ?</summary>
-            <p>Non : le dépôt final s'effectue toujours par vos soins sur le profil d'acheteur officiel indiqué dans chaque fiche (PLACE, Maximilien, Achatpublic, AWS, Marchés-Sécurisés…), avec vos pièces administratives à jour.</p>
-          </details>
+          <details><summary>D'où proviennent les appels d'offres affichés dans Jalon ?</summary><p>Directement de l'API officielle Open Data du BOAMP opérée par la DILA (Services du Premier ministre), enrichie par notre moteur d'extraction des critères, montants, lots et avis d'attribution.</p></details>
+          <details><summary>Est-il légal d'utiliser l'IA pour préparer un mémoire technique ?</summary><p>Oui. Le Code de la commande publique n'interdit pas l'assistance à la rédaction. Le candidat reste garant des moyens et références déclarés : Jalon injecte exclusivement votre profil réel et balise clairement les éléments spécifiques au CCTP à vérifier.</p></details>
+          <details><summary>Une PME de 5 à 20 salariés a-t-elle vraiment ses chances ?</summary><p>Oui : l'acheteur public ne peut pas exiger un chiffre d'affaires supérieur à 2× le montant estimé du marché (art. R2142-7 CCP), et l'allotissement est la règle. Le filtre MAPA + le Radar Acheteur vous évitent de perdre du temps sur les marchés inadaptés.</p></details>
+          <details><summary>Jalon dépose-t-il l'offre à ma place ?</summary><p>Non : vous conservez le contrôle total du dépôt final sur le profil d'acheteur officiel indiqué sur chaque fiche (PLACE, Maximilien, Achatpublic, AWS, Marchés-Sécurisés…).</p></details>
         </div>
       </div>
     </section>
 
+    <!-- Digest CTA -->
     <section id="alerte">
       <div class="container">
-        <div class="cta">
+        <div class="cta reveal">
           <div>
-            <h2>Recevez chaque lundi les 5 meilleurs MAPA de votre secteur.</h2>
-            <p>Ou ouvrez directement l'application pour scanner les marchés ouverts aujourd'hui en France.</p>
+            <h2>Recevez chaque lundi les 5 meilleurs MAPA de votre filière.</h2>
+            <p>Ou lancez directement la plateforme pour scanner les marchés ouverts aujourd'hui en France.</p>
           </div>
           <form class="waitlist" id="waitlist-form" novalidate>
             <div class="waitlist-row">
               <input class="input" type="email" id="waitlist-email" placeholder="dirigeant@entreprise.fr" required autocomplete="email" aria-label="Email professionnel">
-              <button class="btn btn--primary" type="submit" id="waitlist-submit">Activer le digest</button>
+              <button class="btn btn--amber" type="submit" id="waitlist-submit">Activer le digest</button>
             </div>
             <select class="input" id="waitlist-sector" aria-label="Secteur d'activité">
               <option value="">Secteur d'activité (optionnel)</option>
-              <option>Informatique, Web & Cybersécurité</option>
-              <option>BTP, Second œuvre & Rénovation énergétique</option>
-              <option>Formation professionnelle & Conseil</option>
-              <option>Ingénierie, Bureau d'études & MOE</option>
-              <option>Propreté, Espaces verts & Maintenance</option>
-              <option>Communication, Événementiel & Impression</option>
+              <option>Informatique, Web &amp; Cybersécurité</option>
+              <option>BTP, Second œuvre &amp; Rénovation énergétique</option>
+              <option>Formation professionnelle &amp; Conseil</option>
+              <option>Ingénierie, Bureau d'études &amp; MOE</option>
+              <option>Propreté, Espaces verts &amp; Maintenance</option>
+              <option>Communication, Événementiel &amp; Impression</option>
             </select>
             <div class="waitlist-msg" id="waitlist-msg" role="status"></div>
           </form>
@@ -271,7 +316,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <span>© 2026 Adjudic · Données publiques BOAMP / DILA (Licence Ouverte Etalab 2.0)</span>
+      <span>© 2026 Jalon · Données publiques BOAMP / DILA (Licence Ouverte Etalab 2.0)</span>
       <span><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgu">CGU/CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a></span>
     </div>
   </footer>

@@ -1,9 +1,9 @@
-// Adjudic — base de données SQLite (Node 22 intégré, zéro dépendance).
+// Jalon — base de données SQLite (Node 22 intégré, zéro dépendance).
 const { DatabaseSync } = require("node:sqlite");
 const path = require("node:path");
 const fs = require("node:fs");
 
-const file = process.env.DATABASE_PATH || path.join(__dirname, "..", "data", "adjudic.db");
+const file = process.env.DATABASE_PATH || path.join(__dirname, "..", "data", "jalon.db");
 if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 

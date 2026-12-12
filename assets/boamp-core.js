@@ -1,4 +1,4 @@
-// Adjudic — moteur métier partagé (navigateur & Node.js) :
+// Jalon — moteur métier partagé (navigateur & Node.js) :
 // 1. Extraction profonde des avis BOAMP Open Data v2.1 (FNSimple / MAPA, EFORMS, Attributions)
 // 2. Scoring Go / No-Go explicable (0–100) selon le profil PME
 // 3. Génération structurée du dossier de pré-réponse (Mémoire technique + DC1/DC2 + Question acheteur)
@@ -69,7 +69,8 @@
       buyerCity = [txt(org.cp), txt(org.ville)].filter(Boolean).join(" ");
       buyerEmail = txt(comm.adresseMailContact);
       buyerPhone = txt(comm.telContact);
-      dceUrl = txt(comm.urlProfilAch);
+      const rawDce = txt(comm.urlProfilAch);
+      if (rawDce) dceUrl = /^https?:\/\//i.test(rawDce) ? rawDce : "https://" + rawDce;
       description = txt(nat.description);
       cpv = txt(nat.codeCPV?.objetPrincipal?.classPrincipale);
       const val = parseFloat(txt(nat.valeurEstimee?.valeur ?? nat.valeurEstimee));
@@ -689,5 +690,5 @@ ${refsBlock}
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.AdjudicCore = api;
+  else root.JalonCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

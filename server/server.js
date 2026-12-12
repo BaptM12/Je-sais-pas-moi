@@ -1,4 +1,4 @@
-// Adjudic — serveur HTTP Node 22 (zéro dépendance) : fichiers statiques + API BOAMP / IA / Comptes / Stripe.
+// Jalon — serveur HTTP Node 22 (zéro dépendance) : fichiers statiques + API BOAMP / IA / Comptes / Stripe.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -322,6 +322,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`Adjudic sur http://localhost:${PORT}  (IA: ${process.env.GEMINI_API_KEY ? "Gemini" : "structuré"}, Stripe: ${stripe.enabled() ? "oui" : "non"})`));
+  server.listen(PORT, () => console.log(`Jalon sur http://localhost:${PORT}  (IA: ${process.env.GEMINI_API_KEY ? "Gemini" : "structuré"}, Stripe: ${stripe.enabled() ? "oui" : "non"})`));
 }
 module.exports = server;

@@ -1,4 +1,4 @@
-// Tests unitaires du moteur métier Adjudic : `npm test`
+// Tests unitaires du moteur métier Jalon : `npm test`
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const core = require("../assets/boamp-core.js");

@@ -1,4 +1,4 @@
-// Adjudic — génération IA de Mémoire Technique & dossier de pré-réponse (Gemini + repli déterministe).
+// Jalon — génération IA de Mémoire Technique & dossier de pré-réponse (Gemini + repli déterministe).
 const core = require("../assets/boamp-core");
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 

@@ -1,8 +1,8 @@
-// Tests d'intégration du serveur Adjudic : `npm test`
+// Tests d'intégration du serveur Jalon : `npm test`
 process.env.DATABASE_PATH = ":memory:";
 process.env.BOAMP_OFFLINE = "1";
-process.env.STRIPE_WEBHOOK_SECRET = "whsec_adjudic_test";
-process.env.ADMIN_TOKEN = "adm_adjudic_secret";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_jalon_test";
+process.env.ADMIN_TOKEN = "adm_jalon_secret";
 delete process.env.GEMINI_API_KEY;
 
 const test = require("node:test");
@@ -35,7 +35,7 @@ test("fichiers statiques : liste blanche stricte et en-têtes de sécurité", as
   assert.equal((await req("GET", "account.html")).status, 200);
   assert.equal((await req("GET", "legal.html")).status, 200);
   assert.equal((await req("GET", "server/server.js")).status, 404);
-  assert.equal((await req("GET", "data/adjudic.db")).status, 404);
+  assert.equal((await req("GET", "data/jalon.db")).status, 404);
 });
 
 test("endpoints publics BOAMP (recherche + radar acheteur) et session visiteur sans erreur 401", async () => {
@@ -57,7 +57,7 @@ test("digest hebdomadaire (waitlist) et statistiques propriétaire protégées",
   assert.equal((await req("POST", "api/waitlist", { email: "invalide" })).status, 400);
   assert.equal((await req("POST", "api/waitlist", { email: "contact@pme-it.fr", sector: "Informatique" })).status, 200);
   assert.equal((await req("GET", "api/admin/stats")).status, 401);
-  const adm = await req("GET", "api/admin/stats", undefined, { Authorization: "Bearer adm_adjudic_secret" });
+  const adm = await req("GET", "api/admin/stats", undefined, { Authorization: "Bearer adm_jalon_secret" });
   assert.equal(adm.status, 200);
   assert.equal(adm.body.waitlistCount, 1);
 });
@@ -110,13 +110,13 @@ test("webhook Stripe vérifie la signature HMAC et active la formule Croissance 
   assert.equal((await req("POST", "api/stripe/webhook", payload, { "stripe-signature": "t=1,v1=faux" })).status, 400);
 
   const t = Math.floor(Date.now() / 1000);
-  const sig = crypto.createHmac("sha256", "whsec_adjudic_test").update(`${t}.${payload}`).digest("hex");
+  const sig = crypto.createHmac("sha256", "whsec_jalon_test").update(`${t}.${payload}`).digest("hex");
   assert.equal((await req("POST", "api/stripe/webhook", payload, { "stripe-signature": `t=${t},v1=${sig}` })).status, 200);
 
   const me = await req("GET", "api/me");
   assert.equal(me.body.plan, "croissance");
   assert.equal(me.body.hasAccess, true);
 
-  const adm = await req("GET", "api/admin/stats", undefined, { Authorization: "Bearer adm_adjudic_secret" });
+  const adm = await req("GET", "api/admin/stats", undefined, { Authorization: "Bearer adm_jalon_secret" });
   assert.equal(adm.body.estimatedMrrEur, 99);
 });

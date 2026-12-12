@@ -1,6 +1,6 @@
-# Étude de Marché & Plan d'Exécution — Adjudic (Objectif : 10 000 € MRR en Solo, 100 % Remote)
+# Étude de Marché & Plan d'Exécution — Jalon (Objectif : 10 000 € MRR en Solo, 100 % Remote)
 
-Ce document synthétise l'étude concurrentielle du marché français des logiciels d'appels d'offres publics (fin 2026), l'avantage concurrentiel d'**Adjudic**, et le plan d'acquisition 100 % en ligne pour atteindre **10 000 €/mois de revenus récurrents** à une seule personne.
+Ce document synthétise l'étude concurrentielle du marché français des logiciels d'appels d'offres publics (fin 2026), l'avantage concurrentiel d'**Jalon**, et le plan d'acquisition 100 % en ligne pour atteindre **10 000 €/mois de revenus récurrents** à une seule personne.
 
 ---
 
@@ -18,7 +18,7 @@ Ce document synthétise l'étude concurrentielle du marché français des logici
 
 Le marché actuel est coupé en **deux silos** mal adaptés aux petites PME autonomes :
 
-| Catégorie | Acteurs principaux | Modèle tarifaire (2026) | Forces | Angles morts exploités par Adjudic |
+| Catégorie | Acteurs principaux | Modèle tarifaire (2026) | Forces | Angles morts exploités par Jalon |
 |---|---|---|---|---|
 | **1. Géants historiques de la veille** | **DoubleTrade**, **Vecteur Plus**, **Wanao**, **Spigao** (BTP), **France Marchés**, **Klekoon** | **Opaque (« Sur devis »)**, démo commerciale obligatoire, engagement annuel/pluriannuel (~1 800 à 4 500 € HT/an) | Couverture très large (PQR, délibérations, projets privés BTP) | Trop cher et lourd pour une PME de 10 salariés ; pas de rédaction du mémoire technique intégrée en self-service ; friction d'achat maximale. |
 | **2. Nouveaux outils de veille self-serve** | **PublikConnect** (0 € / 49 €/mois), **Nukema** (39 à 199 € HT/mois), **TenderWatch** | Prix affichés (39 à 199 €/mois), sans engagement | Transparence tarifaire, radar d'attributions | Centrés sur la détection/veille, mais n'automatisent pas le dossier complet de pré-réponse (Mémoire technique pondéré + DC1/DC2). |
@@ -26,9 +26,9 @@ Le marché actuel est coupé en **deux silos** mal adaptés aux petites PME auto
 
 ---
 
-## 3. L'avantage concurrentiel d'Adjudic (la chaîne complète en 3 minutes)
+## 3. L'avantage concurrentiel d'Jalon (la chaîne complète en 3 minutes)
 
-Adjudic réunit **en self-service transparent (49 / 99 / 199 € HT/mois)** les 3 étapes critiques avant même que le dirigeant n'y consacre sa journée :
+Jalon réunit **en self-service transparent (49 / 99 / 199 € HT/mois)** les 3 étapes critiques avant même que le dirigeant n'y consacre sa journée :
 
 1. **Extraction profonde du JSON BOAMP & filtre MAPA PME :** lit directement dans les schémas `FNSimple` et `EFORMS` de la DILA les données que les alertes mail classiques ignorent (budget estimé, durée, lots, SIRET acheteur, lien direct DCE et **pondération exacte des critères** Prix / Valeur technique / RSE).
 2. **Score Go/No-Go calibré sur l'ADN financier de la PME + Radar des Titulaires :** vérifie instantanément la proportionnalité du marché face au CA de l'entreprise et interroge en direct les avis d'attribution BOAMP (`nature='ATTRIBUTION'`) de cet acheteur pour afficher qui gagne réellement chez lui et à quel prix moyen.
@@ -62,7 +62,7 @@ Trois moteurs automatisables derrière un écran :
 1. **Outbound automatisé ultra-pertinent basé sur l'Open Data (Le levier n°1) :**
    - Les avis d'attribution BOAMP (`ATTRIBUTION`) publient chaque jour le nom des PME qui ont déjà répondu et gagné un marché public il y a 6 à 36 mois.
    - Ces entreprises **savent déjà** répondre aux marchés publics et cherchent activement les prochains.
-   - Envoi automatisé d'un email personnalisé : *« Bonjour, j'ai vu qu'un nouveau MAPA [Objet] vient de sortir dans le département [XX] (pondération technique 60 %) — voici votre score Go/No-Go et les derniers attributaires de cet acheteur sur Adjudic. »* → taux d'ouverture et d'inscription imbattables, car l'information a une valeur commerciale immédiate.
+   - Envoi automatisé d'un email personnalisé : *« Bonjour, j'ai vu qu'un nouveau MAPA [Objet] vient de sortir dans le département [XX] (pondération technique 60 %) — voici votre score Go/No-Go et les derniers attributaires de cet acheteur sur Jalon. »* → taux d'ouverture et d'inscription imbattables, car l'information a une valeur commerciale immédiate.
 2. **SEO Programmatique à forte intention :**
    - Générer automatiquement des pages publiques indexables alimentées par l'API BOAMP :
      - `/appels-offres/[secteur]-[departement]` *(ex. « Appels d'offres informatique Rhône (69) — MAPA ouverts »)*

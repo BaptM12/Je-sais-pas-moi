@@ -1,5 +1,5 @@
-// Adjudic — client API hybride (serveur Node complet OU hébergement statique GitHub Pages avec appel BOAMP direct).
-window.AdjudicAPI = (() => {
+// Jalon — client API hybride (serveur Node complet OU hébergement statique GitHub Pages avec appel BOAMP direct).
+window.JalonAPI = (() => {
   async function call(method, url, body) {
     const res = await fetch("api/" + url, {
       method,

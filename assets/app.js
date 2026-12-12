@@ -1,8 +1,8 @@
-// Adjudic — application principale : Veille BOAMP live, Scoring Go/No-Go, Radar Acheteur,
+// Jalon — application principale : Veille BOAMP live, Scoring Go/No-Go, Radar Acheteur,
 // Génération de Mémoire Technique + DC1/DC2 (export Markdown / Word .doc / PDF A4) et Pipeline CRM.
 (() => {
-  const core = window.AdjudicCore;
-  const api = window.AdjudicAPI;
+  const core = window.JalonCore;
+  const api = window.JalonAPI;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LS = {
@@ -11,7 +11,7 @@
   };
 
   let cloud = false;
-  let profile = { ...core.DEFAULT_PROFILE, ...LS.get("adjudic_profile", {}) };
+  let profile = { ...core.DEFAULT_PROFILE, ...LS.get("jalon_profile", {}) };
   let tenders = [];
   let selectedId = null;
   let activeSubtab = "intel"; // intel | dossier
@@ -180,7 +180,7 @@
       } catch (e) { toast(e.message); return; }
     }
     radars.unshift(item);
-    if (!cloud) LS.set("adjudic_radars", radars);
+    if (!cloud) LS.set("jalon_radars", radars);
     renderRadars();
     toast(`Radar « ${item.name} » sauvegardé`);
   };
@@ -190,7 +190,7 @@
     if (delId) {
       radars = radars.filter(r => String(r.id) !== String(delId));
       if (cloud) await api.call("DELETE", "radars/" + delId).catch(() => {});
-      else LS.set("adjudic_radars", radars);
+      else LS.set("jalon_radars", radars);
       renderRadars();
       return;
     }
@@ -303,21 +303,27 @@
 
     box.innerHTML = `
       <div class="detail-head">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="verdict ${verdictClass(ev.verdict)}">${ev.score}/100 · ${ev.verdict}</span>
-            ${t.isMapa ? `<span class="tag tag--mapa">MAPA / Cible PME</span>` : `<span class="tag">${esc(t.familleLabel)}</span>`}
-            <span class="mono" style="font-size:.78rem;color:var(--ink-600)">BOAMP ${esc(t.idweb)}</span>
+        <div class="detail-top-grid">
+          <div style="min-width:0">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="verdict ${verdictClass(ev.verdict)}">${ev.verdict}</span>
+              ${t.isMapa ? `<span class="tag tag--mapa">MAPA / Cible PME</span>` : `<span class="tag">${esc(t.familleLabel)}</span>`}
+              <span class="mono" style="font-size:.76rem;color:var(--ink-600)">BOAMP ${esc(t.idweb)}</span>
+            </div>
+            <h2>${esc(t.title)}</h2>
+            <div style="font-size:.88rem;color:var(--ink-600)">
+              <strong>${esc(t.buyer)}</strong>${t.buyerCity ? ` · ${esc(t.buyerCity)}` : ""}${t.buyerSiret ? ` · <span class="mono">SIRET ${esc(t.buyerSiret)}</span>` : ""}
+            </div>
           </div>
-          <a href="${esc(t.dceUrl)}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm" id="btn-open-dce">Profil acheteur / DCE ↗</a>
-        </div>
-        <h2>${esc(t.title)}</h2>
-        <div style="font-size:.88rem;color:var(--ink-600)">
-          <strong>${esc(t.buyer)}</strong>${t.buyerCity ? ` · ${esc(t.buyerCity)}` : ""}${t.buyerSiret ? ` · <span class="mono">SIRET ${esc(t.buyerSiret)}</span>` : ""}
+          <div class="detail-ring" title="Score Go / No-Go sur 100">
+            <svg viewBox="0 0 54 54"><circle class="r-bg" cx="27" cy="27" r="22"/><circle class="r-fg ${ev.verdict === "ÉTUDIER" ? "r-fg--mid" : ev.verdict === "NO-GO" ? "r-fg--nogo" : ""}" cx="27" cy="27" r="22" stroke-dasharray="138.2" stroke-dashoffset="${(138.2 * (1 - ev.score / 100)).toFixed(1)}"/></svg>
+            <span class="r-val">${ev.score}</span>
+          </div>
         </div>
         <div class="detail-actions">
           <button type="button" class="btn btn--primary btn--sm" id="btn-gen-dossier">Générer Mémoire Technique + DC1/DC2</button>
           <button type="button" class="btn btn--ghost btn--sm" id="btn-track">${tracked ? `✓ Dans le pipeline (${STATUS_LABELS[tracked.status]})` : "+ Suivre dans mon pipeline"}</button>
+          <a href="${esc(t.dceUrl)}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm" id="btn-open-dce">Profil acheteur / DCE ↗</a>
         </div>
       </div>
 
@@ -380,6 +386,7 @@
           <button type="button" class="btn btn--ghost btn--sm" id="btn-copy-md">Copier Markdown</button>
           <button type="button" class="btn btn--ghost btn--sm" id="btn-export-doc">Télécharger Word (.doc)</button>
           <button type="button" class="btn btn--primary btn--sm" id="btn-print-dossier">Exporter PDF A4</button>
+          <span class="todo-pill" id="todo-count"></span>
         </div>
         <div id="dossier-body"><p style="color:var(--ink-600)">Génération du dossier en cours…</p></div>
       </div>
@@ -431,14 +438,23 @@
     const md = await ensureDossier(t, forceRegen);
     if (selectedId !== t.idweb || !$("dossier-body")) return;
 
+    const updateTodoPill = txt => {
+      const n = (txt.match(/\[À COMPLÉTER/g) || []).length;
+      const pill = $("todo-count");
+      if (!pill) return;
+      pill.textContent = n ? `${n} champ${n > 1 ? "s" : ""} à compléter` : "Prêt pour relecture";
+      pill.classList.toggle("done", n === 0);
+    };
     const renderCurrent = () => {
       const currentMd = dossierCache[t.idweb] || md;
+      updateTodoPill(currentMd);
       if (editRawMd) {
         $("dossier-body").innerHTML = `<textarea class="dossier-textarea" id="dossier-editor" aria-label="Éditeur Markdown du mémoire technique"></textarea>`;
         const ta = $("dossier-editor");
         ta.value = currentMd;
         ta.oninput = () => {
           dossierCache[t.idweb] = ta.value;
+          updateTodoPill(ta.value);
           if (pipeline[t.idweb]) { pipeline[t.idweb].dossierMd = ta.value; persistPipelineItem(pipeline[t.idweb], true); }
         };
       } else {
@@ -488,7 +504,7 @@
     pipeline[item.idweb] = item;
     updatePipeBadge();
     if (!cloud) {
-      LS.set("adjudic_pipeline", pipeline);
+      LS.set("jalon_pipeline", pipeline);
       if (!silent) toast("Dossier enregistré dans votre pipeline");
       return;
     }
@@ -602,7 +618,7 @@
       delete pipeline[delId];
       updatePipeBadge();
       if (cloud) await api.call("DELETE", "pipeline/" + encodeURIComponent(delId)).catch(() => {});
-      else LS.set("adjudic_pipeline", pipeline);
+      else LS.set("jalon_pipeline", pipeline);
       renderPipeline();
       renderList();
       toast("Candidature retirée du pipeline");
@@ -618,7 +634,7 @@
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `adjudic-pipeline-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `jalon-pipeline-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   };
 
@@ -669,7 +685,7 @@
       try { await api.call("PUT", "profile", { profile }); }
       catch (e) { toast(e.message); return; }
     } else {
-      LS.set("adjudic_profile", profile);
+      LS.set("jalon_profile", profile);
     }
     tenders = tenders.map(t => ({ ...t, eval: core.scoreTender(t, profile) }));
     sortTenders();
@@ -691,8 +707,8 @@
   // Initialisation & synchronisation local -> cloud à la connexion -----------
   (async () => {
     const me = await api.session();
-    const localPipe = LS.get("adjudic_pipeline", {});
-    const localRadars = LS.get("adjudic_radars", []);
+    const localPipe = LS.get("jalon_pipeline", {});
+    const localRadars = LS.get("jalon_radars", []);
 
     if (me !== "offline" && me !== "anonymous") {
       cloud = true;
@@ -700,7 +716,7 @@
       $("account-link").textContent = me.hasAccess ? "Mon compte" : "Essai terminé";
       if (me.profile && Object.keys(me.profile).length) {
         profile = { ...core.DEFAULT_PROFILE, ...me.profile };
-      } else if (localStorage.getItem("adjudic_profile")) {
+      } else if (localStorage.getItem("jalon_profile")) {
         await api.call("PUT", "profile", { profile }).catch(() => {});
       }
 
@@ -712,7 +728,7 @@
           await api.call("PUT", "pipeline/" + encodeURIComponent(idweb), lp).catch(() => {});
         }
       }
-      localStorage.removeItem("adjudic_pipeline");
+      localStorage.removeItem("jalon_pipeline");
 
       radars = await api.call("GET", "radars").catch(() => []);
       if (!radars.length && localRadars.length) {
@@ -720,7 +736,7 @@
           const saved = await api.call("POST", "radars", lr).catch(() => null);
           if (saved) radars.push({ ...lr, id: saved.id });
         }
-        localStorage.removeItem("adjudic_radars");
+        localStorage.removeItem("jalon_radars");
       }
     } else {
       pipeline = localPipe;
@@ -730,6 +746,8 @@
       if (me === "anonymous") $("account-link").href = "account.html?next=app.html";
     }
 
+    const urlQ = new URLSearchParams(location.search).get("q");
+    if (urlQ) $("q-input").value = urlQ;
     updatePipeBadge();
     renderRadars();
     await runSearch();
