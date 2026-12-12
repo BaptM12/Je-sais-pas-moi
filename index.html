@@ -3,24 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Devizo — Vos devis d'artisan en 2 minutes, à la voix</title>
-  <meta name="description" content="Dictez votre chantier, Devizo rédige un devis conforme (TVA, mentions légales, décennale) prêt à envoyer. Pensé pour les artisans du bâtiment. Essai gratuit.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
+  <title>Adjudic — Veille BOAMP, Score Go/No-Go & Mémoire Technique IA pour PME</title>
+  <meta name="description" content="Détectez en temps réel les appels d'offres publics (BOAMP & MAPA) gagnables par votre PME, analysez les titulaires sortants et générez votre mémoire technique sur-mesure.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231554c0%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22monospace%22 font-weight=%22800%22 font-size=%2218%22 fill=%22white%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="#" class="logo" id="logo-home"><span class="logo-mark">D</span>Devizo</a>
+      <a href="#" class="logo" id="logo-home"><span class="logo-mark">A</span>Adjudic</a>
       <nav class="nav">
-        <a href="#comment">Comment ça marche</a>
+        <a href="#avantage">Pourquoi Adjudic</a>
+        <a href="#comparatif">Comparatif</a>
         <a href="#tarifs">Tarifs</a>
         <a href="#faq">FAQ</a>
-        <a href="account.html?mode=login">Connexion</a>
-        <a href="app.html" class="btn btn--sm" id="nav-try">Essayer gratuitement</a>
+        <a href="account.html?mode=login" id="nav-login">Connexion</a>
+        <a href="app.html" class="btn btn--primary btn--sm" id="nav-try">Explorer le BOAMP live →</a>
       </nav>
     </div>
   </header>
@@ -29,147 +30,237 @@
     <section class="hero">
       <div class="container">
         <div>
-          <p class="eyebrow">Pour plombiers, électriciens, peintres, carreleurs…</p>
-          <h1>Le devis est parti <em>avant</em> que vous soyez remonté dans le camion.</h1>
-          <p class="lead">Dictez le chantier en 30 secondes. Devizo chiffre, applique la bonne TVA et ajoute les mentions légales. Vous relisez, vous envoyez.</p>
+          <p class="kicker">Marchés publics & MAPA · Pensé pour les PME (5–50 salariés)</p>
+          <h1>Ne répondez plus à l'aveugle. Ciblez les marchés publics que vous pouvez gagner.</h1>
+          <p class="lead">Connecté en direct à l'Open Data officiel du BOAMP, Adjudic filtre les marchés à votre taille, dévoile qui remporte les contrats chez chaque acheteur et rédige votre trame de mémoire technique alignée sur les vrais critères de notation.</p>
           <div class="hero-cta">
-            <a href="app.html" class="btn btn--accent btn--lg" id="hero-try">Faire mon premier devis →</a>
-            <a href="#comment" class="btn btn--ghost btn--lg" id="hero-how">Voir comment</a>
+            <a href="app.html" class="btn btn--primary btn--lg" id="hero-open-app">Tester sur les marchés du jour →</a>
+            <a href="#comparatif" class="btn btn--ghost btn--lg" id="hero-compare">Voir la différence</a>
           </div>
           <div class="hero-proof">
-            <span>Sans carte bancaire</span>
-            <span>Mentions légales incluses</span>
-            <span>PDF en 1 clic</span>
+            <span>Accès direct sans carte bancaire</span>
+            <span>Flux officiel BOAMP temps réel</span>
+            <span>Sans engagement 12/36 mois</span>
           </div>
         </div>
 
-        <div class="demo" aria-label="Démonstration : un devis généré à partir d'une dictée">
-          <div class="demo-voice">
-            <div class="mic" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+        <aside class="showcase" aria-label="Exemple d'analyse Adjudic sur un marché MAPA">
+          <div class="showcase-top">
+            <div>
+              <span class="tag tag--mapa">MAPA · Services numériques</span>
+              <div class="showcase-title">Refonte & TMA du portail citoyen — Métropole de Lyon (69)</div>
+              <div class="showcase-meta mono">BOAMP 26-119840 · Budget estimé : 185 000 € HT · Échéance J-24</div>
             </div>
-            <div class="demo-text" id="demo-text"></div>
+            <span class="verdict verdict--go">91/100 · GO</span>
           </div>
-          <table class="demo-lines" id="demo-lines">
-            <tr><td>Fourniture et pose chauffe-eau 200 L</td><td>1 140,00 €</td></tr>
-            <tr><td>Dépose et évacuation ancien ballon</td><td>90,00 €</td></tr>
-            <tr><td>Groupe de sécurité + raccords</td><td>85,00 €</td></tr>
-            <tr><td>Déplacement</td><td>45,00 €</td></tr>
+
+          <div class="crit-bars">
+            <div>
+              <div class="crit-row"><span>Valeur technique & méthodologie</span><span class="mono">55 %</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:55%"></div></div>
+            </div>
+            <div>
+              <div class="crit-row"><span>Prix des prestations</span><span class="mono">30 %</span></div>
+              <div class="bar-track"><div class="bar-fill bar-fill--price" style="width:30%"></div></div>
+            </div>
+            <div>
+              <div class="crit-row"><span>Numérique responsable & RGAA</span><span class="mono">15 %</span></div>
+              <div class="bar-track"><div class="bar-fill bar-fill--rse" style="width:15%"></div></div>
+            </div>
+          </div>
+
+          <div class="showcase-intel">
+            <strong>Radar Acheteur :</strong> 3 marchés IT attribués à des PME régionales sur 12 mois (ticket moyen 83 000 € HT, aucun monopole grand groupe).
+          </div>
+
+          <div class="showcase-tabs" role="tablist">
+            <button type="button" class="active" data-demo-tab="go" id="demo-tab-go">Diagnostic Go/No-Go</button>
+            <button type="button" data-demo-tab="mem" id="demo-tab-mem">Extrait Mémoire Technique</button>
+            <button type="button" data-demo-tab="dc" id="demo-tab-dc">Fiche DC1 / DC2</button>
+          </div>
+          <div class="showcase-snippet" id="demo-snippet">
+            <strong>Pourquoi y aller :</strong> Montant annuel (61 k€/an sur 36 mois) &lt; 15 % de votre CA · La technique + RSE pèsent 70 % de la note finale · 2 lots séparés permettant de candidater seul sur le Lot 1.
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="avantage" class="band">
+      <div class="container">
+        <div class="section-head">
+          <h2>85 milliards d'euros par an. Et pourtant les PME abandonnent avant le dépôt.</h2>
+          <p>Les logiciels historiques noient les dirigeants sous 80 alertes brutes par matinée, et la rédaction d'un mémoire technique engloutit deux journées entières sans garantie. Adjudic réunit détection, décision et rédaction dans un seul flux.</p>
+        </div>
+        <div class="pillars">
+          <article class="pillar">
+            <span class="pillar-num">01 / FILTRAGE MAPA & SCORE GO/NO-GO</span>
+            <h3>Décidez en 20 secondes, pas en 2 heures</h3>
+            <p>Adjudic extrait automatiquement du JSON BOAMP le budget, les lots, la durée et les critères pondérés, puis confronte le marché à votre chiffre d'affaires, vos départements et vos certifications.</p>
+          </article>
+          <article class="pillar">
+            <span class="pillar-num">02 / RADAR ATTRIBUTIONS ACHETEUR</span>
+            <h3>Voyez qui gagne vraiment chez cet acheteur</h3>
+            <p>Avant d'investir 10 heures sur un dossier, consultez en un clic les avis d'attribution passés de l'organisme public : titulaires récurrents, PME retenues et montants attribués.</p>
+          </article>
+          <article class="pillar">
+            <span class="pillar-num">03 / MÉMOIRE TECHNIQUE SUR CRITÈRES</span>
+            <h3>Une pré-réponse structurée sur le barème réel</h3>
+            <p>Si la valeur technique vaut 55 % et la RSE 15 %, votre mémoire technique s'articule exactement sur ces chapitres, pré-rempli avec vos références vérifiables, votre DC1/DC2 et une question stratégique à poser à l'acheteur.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparatif">
+      <div class="container">
+        <div class="section-head">
+          <h2>Pourquoi les PME quittent les plateformes « sur devis »</h2>
+          <p>Pas de commercial obligatoire, pas d'engagement de 24 mois, pas de facturation opaque à la page analysée.</p>
+        </div>
+        <div class="compare-wrap">
+          <table class="compare">
+            <thead>
+              <tr>
+                <th>Critère décisif pour une PME</th>
+                <th class="us">Adjudic</th>
+                <th>Veille traditionnelle (DoubleTrade, Vecteur Plus…)</th>
+                <th>Outils IA de réponse seuls (Maître AO, Tenderbolt…)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Tarif affiché & engagement</td>
+                <td class="us">49 à 199 € HT/mois, résiliable en 1 clic</td>
+                <td>Sur devis (souvent 1 800 à 4 000 €/an, 12–24 mois)</td>
+                <td>Crédits limités / facturation au dossier ou sur devis</td>
+              </tr>
+              <tr>
+                <td>Score Go/No-Go rapporté au CA PME</td>
+                <td class="us">Automatique dès la liste d'opportunités</td>
+                <td>Non (tri manuel de dizaines d'emails)</td>
+                <td>Seulement après import manuel du ZIP DCE</td>
+              </tr>
+              <tr>
+                <td>Historique des gagnants par acheteur</td>
+                <td class="us">Intégré en direct (avis d'attribution BOAMP)</td>
+                <td>En option BI coûteuse</td>
+                <td>Absent</td>
+              </tr>
+              <tr>
+                <td>Trame Mémoire Technique + DC1/DC2</td>
+                <td class="us">Générée en 1 clic sur les critères pondérés</td>
+                <td>Absente (veille uniquement)</td>
+                <td>Oui, mais déconnectée de la veille amont</td>
+              </tr>
+            </tbody>
           </table>
-          <div class="demo-total"><span>Total TTC (TVA 10 %)</span><strong id="demo-total">1 496,00 €</strong></div>
-          <div class="demo-badge">Devis prêt en <b>47 s</b></div>
         </div>
       </div>
     </section>
 
-    <section class="band">
+    <section id="tarifs" class="band">
       <div class="container">
-        <div class="section-head reveal">
-          <h2>Les devis, c'est le soir, c'est gratuit, et c'est là que les chantiers se perdent.</h2>
-          <p>Après la journée de chantier, il reste les devis à taper. Et le client qui attend le sien trois jours appelle le concurrent.</p>
+        <div class="section-head">
+          <h2>Un seul marché public remporté finance 15 ans d'abonnement.</h2>
+          <p>14 jours d'essai complet sans carte bancaire. Résiliable à tout moment depuis votre espace.</p>
         </div>
-        <div class="stats">
-          <div class="stat reveal"><b>0 €</b><span>c'est ce que rapporte une soirée passée sur Word à rédiger des devis</span></div>
-          <div class="stat reveal"><b>2-3</b><span>devis comparés par le client : le premier reçu part avec une longueur d'avance</span></div>
-          <div class="stat reveal"><b>2027</b><span>la facture électronique devient obligatoire pour toutes les TPE</span></div>
-        </div>
-      </div>
-    </section>
 
-    <section id="comment">
-      <div class="container">
-        <div class="section-head reveal">
-          <h2>Trois étapes. Zéro tableur.</h2>
-          <p>Vous gardez la main sur les prix : Devizo apprend votre bibliothèque de prestations.</p>
-        </div>
-        <div class="steps">
-          <div class="step reveal"><h3>Dictez ou tapez</h3><p>« Salle de bain 6 m², dépose carrelage, pose faïence 18 m², remplacement WC. » Comme vous le diriez au client.</p></div>
-          <div class="step reveal"><h3>Devizo chiffre</h3><p>Chaque prestation est reconnue, quantifiée et tarifée avec vos prix. TVA 5,5 / 10 / 20 % ou franchise appliquée automatiquement.</p></div>
-          <div class="step reveal"><h3>Envoyez, faites signer</h3><p>PDF propre avec SIRET, décennale, validité, « bon pour accord ». Transformez-le en facture une fois le chantier fini.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="band">
-      <div class="container">
-        <div class="section-head reveal">
-          <h2>Tout ce qu'un devis doit contenir. Rien de ce qui vous ralentit.</h2>
-        </div>
-        <div class="features">
-          <div class="feature reveal"><h3>Dictée vocale sur le chantier</h3><p>Fonctionne sur téléphone, même avec les mains pleines de plâtre.</p></div>
-          <div class="feature reveal"><h3>Conformité intégrée</h3><p>Mentions obligatoires, assurance décennale, « TVA non applicable, art. 293 B du CGI » pour les micro-entrepreneurs.</p></div>
-          <div class="feature reveal"><h3>Vos prix, pas les nôtres</h3><p>Partez de notre bibliothèque de prestations courantes, ajustez une fois, réutilisez à chaque devis.</p></div>
-          <div class="feature reveal"><h3>Prêt pour la facture électronique</h3><p>Devis → facture en un clic, au format attendu pour la réforme 2026-2027.</p></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="tarifs">
-      <div class="container">
-        <div class="section-head reveal">
-          <h2>Un chantier signé rembourse l'année.</h2>
-          <p>14 jours d'essai gratuit sans carte bancaire. Voix & IA incluses, sans option cachée.</p>
-        </div>
         <div class="billing-toggle" role="group" aria-label="Périodicité de facturation">
           <button type="button" id="bill-month" aria-pressed="true">Mensuel</button>
           <button type="button" id="bill-year" aria-pressed="false">Annuel (–20 %)</button>
         </div>
+
         <div class="pricing">
-          <div class="plan reveal">
-            <h3>Solo</h3>
-            <p class="plan-desc">Pour démarrer ou pour les micro-entrepreneurs.</p>
-            <div class="price"><span data-price="29|23">29</span> € <small>HT / mois</small></div>
-            <ul><li>Devis & factures illimités</li><li>Dictée vocale + mots-clés</li><li>Bibliothèque de prix mémorisée</li><li>PDF à vos couleurs</li></ul>
-            <a href="account.html?plan=solo&billing=month" class="btn btn--ghost plan-cta" data-plan="solo" id="plan-solo">Commencer</a>
-          </div>
-          <div class="plan plan--hot reveal">
-            <span class="plan-tag">Le plus choisi</span>
-            <h3>Pro</h3>
-            <p class="plan-desc">Pour l'artisan qui veut signer plus vite et suivre ses encaissements.</p>
+          <div class="plan">
+            <h3>Veille & Go/No-Go</h3>
+            <p class="plan-desc">Pour surveiller votre territoire et qualifier vite les bons MAPA.</p>
             <div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div>
-            <ul><li>Tout Solo + Analyse IA de la dictée</li><li>Signature électronique en ligne</li><li>Devis → Facture avec acompte déduit</li><li>Suivi des statuts & encaissements</li><li>Export comptable CSV</li></ul>
-            <a href="account.html?plan=pro&billing=month" class="btn btn--accent plan-cta" data-plan="pro" id="plan-pro">Commencer l'essai</a>
+            <ul>
+              <li>Recherche BOAMP temps réel illimitée</li>
+              <li>Filtre spécial MAPA / marchés PME</li>
+              <li>Score Go/No-Go sur votre profil</li>
+              <li>Radar des titulaires par acheteur</li>
+              <li>Jusqu'à 5 radars sauvegardés</li>
+            </ul>
+            <a href="account.html?plan=veille&billing=month" class="btn btn--ghost plan-cta" data-plan="veille" id="plan-veille">Démarrer l'essai</a>
           </div>
-          <div class="plan reveal">
-            <h3>Équipe</h3>
-            <p class="plan-desc">Pour les entreprises de 2 à 10 compagnons.</p>
+
+          <div class="plan plan--featured">
+            <span class="plan-tag">CŒUR DE CIBLE PME</span>
+            <h3>Croissance PME</h3>
+            <p class="plan-desc">De la détection BOAMP jusqu'au mémoire technique prêt à finaliser.</p>
             <div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div>
-            <ul><li>Tout Pro</li><li>Multi-utilisateurs (bientôt)</li><li>Facturation électronique 2027 (bientôt)</li><li>Support prioritaire</li></ul>
-            <a href="account.html?plan=team&billing=month" class="btn btn--ghost plan-cta" data-plan="team" id="plan-team">Commencer</a>
+            <ul>
+              <li>Tout Veille & Go/No-Go (radars illimités)</li>
+              <li>Générateur IA de Mémoires Techniques</li>
+              <li>Pré-remplissage candidature DC1 / DC2</li>
+              <li>Question stratégique acheteur prête à l'envoi</li>
+              <li>Pipeline CRM des candidatures & export CSV/Word/PDF</li>
+            </ul>
+            <a href="account.html?plan=croissance&billing=month" class="btn btn--primary plan-cta" data-plan="croissance" id="plan-croissance">Essayer 14 jours gratuits</a>
+          </div>
+
+          <div class="plan">
+            <h3>Cabinet & Multi-entités</h3>
+            <p class="plan-desc">Pour consultants marchés publics et groupes multi-agences.</p>
+            <div class="price"><span data-price="199|159">199</span> € <small>HT / mois</small></div>
+            <ul>
+              <li>Tout Croissance PME</li>
+              <li>Quotas de génération IA étendus (250/j)</li>
+              <li>Exports marque blanche Word / PDF</li>
+              <li>Accompagnement paramétrage initial</li>
+            </ul>
+            <a href="account.html?plan=cabinet&billing=month" class="btn btn--ghost plan-cta" data-plan="cabinet" id="plan-cabinet">Démarrer l'essai</a>
           </div>
         </div>
-        <p class="billing-note">–20 % en paiement annuel. Prix de lancement garantis à vie pour les 500 premiers inscrits.</p>
+        <p class="billing-note">Facturation française avec TVA récupérable. Paiement sécurisé Stripe.</p>
       </div>
     </section>
 
-    <section id="faq" class="band">
+    <section id="faq">
       <div class="container">
-        <div class="section-head reveal"><h2>Questions fréquentes</h2></div>
+        <div class="section-head"><h2>Questions fréquentes</h2></div>
         <div class="faq">
-          <details><summary>Est-ce que je dois changer mes prix ?</summary><p>Non. Devizo propose des prix indicatifs au départ, que vous modifiez une fois pour toutes. Ensuite, ce sont toujours vos tarifs qui sont utilisés.</p></details>
-          <details><summary>Mes devis sont-ils conformes ?</summary><p>Devizo ajoute automatiquement les mentions obligatoires (identité, SIRET, date de validité, détail HT/TVA/TTC, assurance décennale pour le bâtiment). Vous restez responsable de vérifier le taux de TVA applicable à chaque chantier.</p></details>
-          <details><summary>Et la facture électronique obligatoire ?</summary><p>Toutes les entreprises doivent pouvoir recevoir des factures électroniques à partir de septembre 2026, et les TPE devront en émettre à partir de septembre 2027. Devizo transmettra vos factures via une plateforme agréée partenaire.</p></details>
-          <details><summary>Ça marche sur téléphone ?</summary><p>Oui, Devizo est conçu d'abord pour le mobile. La dictée vocale fonctionne dans Chrome et Safari.</p></details>
+          <details>
+            <summary>D'où proviennent les appels d'offres affichés dans Adjudic ?</summary>
+            <p>Directement de l'API officielle Open Data du BOAMP opérée par la DILA (Direction de l'information légale et administrative — Services du Premier ministre), enrichie par notre moteur d'extraction des critères, montants, lots et avis d'attribution.</p>
+          </details>
+          <details>
+            <summary>Est-il légal d'utiliser l'IA pour préparer un mémoire technique de marché public ?</summary>
+            <p>Oui. Aucune disposition du Code de la commande publique n'interdit l'assistance logicielle ou IA à la rédaction. Le candidat reste garant de l'exactitude des moyens, références et engagements déclarés : c'est pourquoi Adjudic injecte uniquement votre profil réel et balise clairement les éléments spécifiques au CCTP à compléter.</p>
+          </details>
+          <details>
+            <summary>Une petite PME ou un nouvel entrant a-t-il vraiment ses chances ?</summary>
+            <p>C'est précisément la raison d'être du filtre MAPA (&lt; seuils européens) et du Radar Acheteur : l'acheteur public n'a pas le droit d'exiger un chiffre d'affaires supérieur à 2 fois le montant estimé du marché (art. R2142-7 du CCP), et l'allotissement est la règle pour favoriser les PME.</p>
+          </details>
+          <details>
+            <summary>Adjudic dépose-t-il le pli à ma place ?</summary>
+            <p>Non : le dépôt final s'effectue toujours par vos soins sur le profil d'acheteur officiel indiqué dans chaque fiche (PLACE, Maximilien, Achatpublic, AWS, Marchés-Sécurisés…), avec vos pièces administratives à jour.</p>
+          </details>
         </div>
       </div>
     </section>
 
-    <section id="rejoindre">
+    <section id="alerte">
       <div class="container">
-        <div class="cta reveal">
+        <div class="cta">
           <div>
-            <h2>Rejoignez les premiers artisans Devizo.</h2>
-            <p>Accès anticipé, prix de lancement bloqué à vie, et on construit les prochaines fonctionnalités avec vous.</p>
+            <h2>Recevez chaque lundi les 5 meilleurs MAPA de votre secteur.</h2>
+            <p>Ou ouvrez directement l'application pour scanner les marchés ouverts aujourd'hui en France.</p>
           </div>
           <form class="waitlist" id="waitlist-form" novalidate>
             <div class="waitlist-row">
-              <input class="input" type="email" id="waitlist-email" placeholder="votre@email.fr" required autocomplete="email" aria-label="Adresse email">
-              <button class="btn btn--accent" type="submit" id="waitlist-submit">Je m'inscris</button>
+              <input class="input" type="email" id="waitlist-email" placeholder="dirigeant@entreprise.fr" required autocomplete="email" aria-label="Email professionnel">
+              <button class="btn btn--primary" type="submit" id="waitlist-submit">Activer le digest</button>
             </div>
-            <select class="input" id="waitlist-trade" aria-label="Votre métier">
-              <option value="">Votre métier (optionnel)</option>
-              <option>Plombier / chauffagiste</option><option>Électricien</option><option>Peintre</option>
-              <option>Carreleur</option><option>Menuisier</option><option>Maçon</option><option>Multi-services</option><option>Autre</option>
+            <select class="input" id="waitlist-sector" aria-label="Secteur d'activité">
+              <option value="">Secteur d'activité (optionnel)</option>
+              <option>Informatique, Web & Cybersécurité</option>
+              <option>BTP, Second œuvre & Rénovation énergétique</option>
+              <option>Formation professionnelle & Conseil</option>
+              <option>Ingénierie, Bureau d'études & MOE</option>
+              <option>Propreté, Espaces verts & Maintenance</option>
+              <option>Communication, Événementiel & Impression</option>
             </select>
             <div class="waitlist-msg" id="waitlist-msg" role="status"></div>
           </form>
@@ -180,7 +271,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <span>© 2026 Devizo · Fait en France, pour les artisans.</span>
+      <span>© 2026 Adjudic · Données publiques BOAMP / DILA (Licence Ouverte Etalab 2.0)</span>
       <span><a href="legal.html#mentions">Mentions légales</a> · <a href="legal.html#cgu">CGU/CGV</a> · <a href="legal.html#confidentialite">Confidentialité</a></span>
     </div>
   </footer>

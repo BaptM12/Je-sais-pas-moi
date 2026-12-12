@@ -1,49 +1,43 @@
-# Devizo
+# Adjudic
 
-**Les devis d'artisan en 2 minutes, à la voix.** L'artisan dicte son chantier, Devizo chiffre les prestations, applique la bonne TVA, ajoute les mentions légales et produit un PDF prêt à signer.
+**Détectez les marchés publics (BOAMP & MAPA) gagnables par votre PME, analysez les titulaires de chaque acheteur et générez votre trame de mémoire technique + DC1/DC2 en 3 minutes.**
 
-> Voir le [plan business](BUSINESS_PLAN.md) : marché, modèle de revenus pour viser 1 M€ en 24 mois, acquisition, plan des 90 premiers jours.
-
-## Ce que contient ce MVP
-
-| Fichier | Rôle |
-|---|---|
-| `index.html` | Landing page : proposition de valeur, tarifs (29 / 49 / 99 € HT), FAQ, liste d'attente |
-| `app.html` | L'outil : dictée → lignes de devis → aperçu A4 en direct → PDF |
-| `assets/parser.js` | Analyse de la dictée (mots-clés + quantités : « 6 prises », « 18 m2 », « trois points lumineux ») |
-| `assets/catalog.js` | Bibliothèque d'une quarantaine de prestations courantes (prix HT indicatifs) |
-| `assets/app.js` | Logique de l'éditeur (TVA, totaux, sauvegarde, prix mémorisés, dictée vocale) |
-| `tests/` | Tests du parseur (`node --test`) |
-
-**Fonctionnalités** : dictée vocale (Web Speech API, Chrome/Safari), TVA 5,5 / 10 / 20 % ou franchise (art. 293 B), mentions obligatoires et assurance décennale, acompte, numérotation automatique, prix personnalisés mémorisés, devis enregistrés, export PDF via l'impression du navigateur.
-
-Tout tourne dans le navigateur, sans backend : les données restent en `localStorage`.
+> Consultez l'[étude de marché complète & le plan 10 000 €/mois en solo](ETUDE_DE_MARCHE_ET_PLAN.md) : analyse des concurrents français 2026 (DoubleTrade, Vecteur Plus, Spigao, Maître AO, Tenderbolt, PublikConnect), positionnement, économie unitaire et stratégie d'acquisition 100 % en ligne.
 
 ## Démo en ligne
 
-https://baptm12.github.io/Je-sais-pas-moi/ : version statique (GitHub Pages). L'outil fonctionne en **mode démo** : pas de comptes, les devis restent dans le navigateur.
+- **Démo publique (GitHub Pages) :** https://baptm12.github.io/Je-sais-pas-moi/  
+  *(Grâce à l'en-tête CORS ouvert de l'API officielle BOAMP / DILA, la version statique interroge elle aussi les vrais appels d'offres publics en temps réel depuis le navigateur, avec sauvegarde locale.)*
 
-## Version complète (serveur)
+## Points forts du produit
 
-Le serveur `server/` (Node 22, **aucune dépendance**) ajoute :
-- **Comptes** : email + mot de passe (scrypt), sessions par cookie HttpOnly, essai gratuit de 14 jours, données (profil, prix, devis) en SQLite.
-- **Paiement Stripe** : Checkout pour les formules Solo/Pro/Équipe, portail client, webhook signé qui active ou coupe l'abonnement.
-- **Analyse IA de la dictée** : Gemini, avec sortie JSON structurée, qui utilise la bibliothèque de prix de l'artisan. Sans clé ou en cas d'erreur, repli automatique sur le parseur par mots-clés. Réservée aux comptes en essai ou abonnés.
+1. **Connexion temps réel à l'API officielle BOAMP Open Data v2.1 (DILA)** : extraction profonde des schémas `FNSimple` (MAPA) et `EFORMS` (montant estimé, durée, lots, SIRET acheteur, lien profil acheteur DCE et **pondération des critères d'attribution**).
+2. **Score Go / No-Go explicable (0–100)** : confronte chaque appel d'offres à l'ADN de la PME (mots-clés, départements, certifications Qualiopi/RGE/ISO, délai restant et règle de proportionnalité du chiffre d'affaires).
+3. **Radar Acheteur (« Qui gagne chez cet acheteur ? »)** : interroge en direct les avis d'attribution BOAMP (`ATTRIBUTION`) de l'organisme public pour révéler les titulaires récurrents et les montants attribués.
+4. **Générateur de Mémoire Technique & Fiche DC1/DC2** : rédige un dossier structuré point par point sur les critères pondérés de l'acheteur (via Gemini IA côté serveur, ou via le moteur structuré déterministe intégré sans clé API), éditable et exportable en **Word (`.doc`)**, **PDF A4** et **Markdown**.
+5. **Pipeline CRM & Radars sauvegardés** : suivi des candidatures (`Repéré` → `En rédaction` → `Déposé` → `Gagné` / `Perdu`), KPIs de volume ciblé, export CSV, comptes utilisateurs SQLite (essai gratuit 14 jours) et abonnements **Stripe** (mensuel / annuel –20 %).
+
+## Architecture (Node 22, zéro dépendance externe)
+
+| Fichier | Rôle |
+|---|---|
+| `index.html` / `assets/landing.js` | Landing page B2B : aperçu interactif, comparatif marché, tarifs (49 / 99 / 199 € HT), FAQ, inscription digest |
+| `app.html` / `assets/app.js` | Plateforme : recherche BOAMP live, radars sauvegardés, diagnostic Go/No-Go, radar acheteur, éditeur Mémoire Technique & Pipeline CRM |
+| `assets/boamp-core.js` | Moteur isomorphe (navigateur + Node) : parseur BOAMP `FNSimple`/`EFORMS`/`ATTRIBUTION`, scoring Go/No-Go et générateur de dossier |
+| `account.html` / `assets/account.js` | Authentification (essai 14 j sans CB) et souscription Stripe (Mensuel / Annuel) |
+| `legal.html` | Mentions légales LCEN, attribution Licence Ouverte Etalab 2.0 (BOAMP/DILA), CGU/CGV et RGPD |
+| `server/server.js` | Serveur HTTP Node 22 : sécurité, sessions `scrypt`, routes `/api/boamp/*`, `/api/dossier/generate`, `/api/pipeline`, `/api/radars`, `/api/admin/stats` |
+| `server/boamp.js` | Connecteur serveur BOAMP avec cache SQLite (10 min) et repli hors-ligne |
+| `server/ai.js` | Génération enrichie par Gemini (`GEMINI_API_KEY`) avec repli automatique sur `boamp-core` |
+| `server/stripe.js` | Stripe Checkout, portail client et vérification HMAC-SHA256 des webhooks |
+| `tests/` | Suite de tests unitaires et d'intégration (`npm test`) |
+
+## Lancer en local ou déployer
 
 ```bash
-cp .env.example .env   # puis renseigner les clés (toutes facultatives)
-npm start              # http://localhost:3000
-npm test               # tests parseur + serveur
+cp .env.example .env   # facultatif : GEMINI_API_KEY, STRIPE_*, ADMIN_TOKEN
+npm start              # démarre le serveur complet sur http://localhost:3000
+npm test               # exécute toute la suite de tests (moteur BOAMP + serveur API)
 ```
 
-### Configurer Stripe
-1. Créer 3 produits avec un prix mensuel récurrent (29 / 49 / 99 € HT) et copier les `price_...` dans `.env`.
-2. Activer le portail client (Paramètres → Billing → Customer portal).
-3. Créer un webhook vers `https://votre-domaine/api/stripe/webhook` avec les événements `checkout.session.completed` et `customer.subscription.updated` / `customer.subscription.deleted`, puis copier le `whsec_...`.
-
-### Déployer
-Il faut un hébergeur Node avec disque persistant pour SQLite (Render, Railway, Fly.io, un VPS…). Variables : voir `.env.example`. Commande : `npm start`.
-
-## Prochaines étapes
-
-Envoi du devis par email + signature électronique, conversion devis → facture, facture électronique 2027 (voir le [plan business](BUSINESS_PLAN.md)).
+Déploiement production : tout hébergeur Node 22+ avec volume persistant pour SQLite (Railway, Render, Fly.io, VPS).

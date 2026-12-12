@@ -1,7 +1,7 @@
-// Devizo — Stripe via l'API REST (sans SDK) : Checkout (mensuel/annuel), portail client, webhooks.
+// Adjudic — Stripe Billing via API REST (sans SDK) : Veille (49€), Croissance PME (99€), Cabinet (199€).
 const crypto = require("node:crypto");
 
-const PLANS = ["solo", "pro", "team"];
+const PLANS = ["veille", "croissance", "cabinet"];
 const priceId = (plan, interval = "month") => {
   if (!PLANS.includes(plan)) return null;
   if (interval === "year") {
@@ -60,7 +60,7 @@ function applyEvent(db, event) {
   if (!o) return;
   if (event.type === "checkout.session.completed" && o.client_reference_id) {
     db.prepare("UPDATE users SET stripe_customer_id = ?, plan = ?, sub_status = 'active' WHERE id = ?")
-      .run(o.customer, o.metadata?.plan || null, +o.client_reference_id);
+      .run(o.customer, o.metadata?.plan || "croissance", +o.client_reference_id);
   } else if (event.type.startsWith("customer.subscription.")) {
     const status = event.type === "customer.subscription.deleted" ? "canceled" : o.status;
     db.prepare("UPDATE users SET sub_status = ?, plan = COALESCE(?, plan) WHERE stripe_customer_id = ?")

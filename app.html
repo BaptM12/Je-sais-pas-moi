@@ -3,173 +3,159 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Éditeur devis & factures — Devizo</title>
-  <meta name="description" content="Rédigez un devis ou une facture d'artisan conforme en 2 minutes : dictée vocale, TVA automatique, signature en ligne, export PDF et CSV.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
+  <title>Adjudic — Radar BOAMP, Go/No-Go & Mémoire Technique</title>
+  <meta name="description" content="Analysez les appels d'offres BOAMP en direct, évaluez votre score Go/No-Go, consultez les titulaires de l'acheteur et générez votre mémoire technique.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231554c0%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22monospace%22 font-weight=%22800%22 font-size=%2218%22 fill=%22white%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/app.css">
 </head>
 <body class="app">
   <header class="site-header app-header">
     <div class="container">
-      <a href="index.html" class="logo" id="app-logo"><span class="logo-mark">D</span>Devizo</a>
-      <div class="app-actions">
-        <select class="input" id="saved-select" aria-label="Mes documents enregistrés"><option value="">Mes documents</option></select>
-        <a class="btn btn--ghost btn--sm" id="account-link" href="account.html">Compte</a>
-        <button class="btn btn--ghost btn--sm" id="btn-new" type="button">Nouveau</button>
-        <button class="btn btn--ghost btn--sm" id="btn-save" type="button">Enregistrer</button>
-        <button class="btn btn--accent btn--sm" id="btn-print" type="button">Télécharger PDF</button>
+      <a href="index.html" class="logo" id="app-logo"><span class="logo-mark">A</span>Adjudic</a>
+      <div class="view-tabs" role="tablist" aria-label="Espaces Adjudic">
+        <button class="view-tab" role="tab" id="tab-feed" aria-selected="true" type="button">Opportunités</button>
+        <button class="view-tab" role="tab" id="tab-pipeline" aria-selected="false" type="button">Pipeline <span class="count-pill" id="pipe-count">0</span></button>
+        <button class="view-tab" role="tab" id="tab-profile" aria-selected="false" type="button">Profil PME</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a class="btn btn--ghost btn--sm" id="account-link" href="account.html">Mon compte</a>
       </div>
     </div>
   </header>
 
   <div class="guest-banner" id="guest-banner" hidden>
-    <span>Mode essai local · Sauvegardez dans le cloud et activez l'IA + signature en ligne.</span>
-    <a class="btn btn--accent btn--sm" href="account.html?next=app.html">Créer un compte gratuit (14 j)</a>
+    <span>Mode essai immédiat · Créez un compte gratuit pour sauvegarder vos radars, votre pipeline et activer l'IA Gemini dans le cloud.</span>
+    <a class="btn btn--primary btn--sm" id="guest-signup-cta" href="account.html?next=app.html">Créer mon compte (14 j gratuits)</a>
   </div>
 
-  <main class="workspace">
-    <h1 class="sr-only" style="position:absolute;left:-9999px">Éditeur de devis et factures Devizo</h1>
-    <div class="editor-col">
-      <!-- Suivi & actions rapides -->
-      <section class="panel doc-toolbar" aria-label="Actions du document">
-        <div class="row" style="justify-content:space-between">
-          <div class="row" style="gap:6px">
-            <span class="doc-kind" id="doc-kind">DEVIS</span>
-            <strong id="doc-num-label"></strong>
-            <select class="input input--xs" id="doc-status" aria-label="Statut du document">
-              <option value="brouillon">Brouillon</option>
-              <option value="envoyé">Envoyé</option>
-              <option value="signé">Signé</option>
-              <option value="facturé">Facturé</option>
-              <option value="payé">Payé</option>
-            </select>
-          </div>
-          <div class="row" style="gap:6px">
-            <button class="btn btn--ghost btn--sm" id="btn-share" type="button" title="Lien de signature client">Faire signer</button>
-            <button class="btn btn--ghost btn--sm" id="btn-invoice" type="button" title="Transformer ce devis en facture">→ Facture</button>
-            <button class="btn btn--ghost btn--sm" id="btn-dup" type="button" title="Dupliquer">Dupliquer</button>
-            <button class="btn btn--ghost btn--sm" id="btn-csv" type="button" title="Export comptable CSV">CSV</button>
-            <button class="btn btn--ghost btn--sm" id="btn-del-doc" type="button" title="Supprimer ce document">Suppr.</button>
-          </div>
-        </div>
-        <div class="kpi-strip" id="kpi-strip"></div>
-      </section>
+  <main class="app-main">
+    <h1 style="position:absolute;left:-9999px">Plateforme Adjudic — Veille et réponse aux marchés publics</h1>
 
-      <!-- 1. Dictée -->
-      <section class="panel" aria-labelledby="h-dictee">
-        <h2 id="h-dictee"><span class="num">1</span>Décrivez le chantier</h2>
-        <p class="panel-sub">Dictez ou tapez comme vous parlez. Séparez les prestations par des virgules ou « et ».</p>
-        <div class="dictation">
-          <textarea id="dictation" placeholder="Ex : dépose carrelage 12 m2, pose faïence 18 m2, remplacement WC et 2 prises"></textarea>
-          <button class="mic-btn" id="mic-btn" type="button" aria-label="Dicter" title="Dicter" hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
-          </button>
-        </div>
-        <div class="chips" id="examples">
-          <button class="chip" type="button" data-ex="Remplacement chauffe-eau 200 litres, dépose de l'ancien, groupe de sécurité neuf, déplacement">Chauffe-eau</button>
-          <button class="chip" type="button" data-ex="Dépose carrelage 6 m2, ragréage 6 m2, pose carrelage 6 m2, faïence 18 m2, WC suspendu, vasque et évacuation gravats">Salle de bain</button>
-          <button class="chip" type="button" data-ex="Remplacement tableau électrique, 6 prises, 3 points lumineux, 2 prises RJ45 et VMC">Électricité</button>
-          <button class="chip" type="button" data-ex="Protection du chantier, enduit 20 m2, peinture murs 45 m2, peinture plafond 14 m2">Peinture séjour</button>
-        </div>
-        <div class="row">
-          <button class="btn btn--accent" id="btn-generate" type="button">Générer les lignes</button>
-          <label class="hint"><input type="checkbox" id="replace-lines"> Remplacer les lignes existantes</label>
-        </div>
-      </section>
+    <!-- VUE 1 : OPPORTUNITÉS BOAMP LIVE -->
+    <section id="view-feed">
+      <div class="panel filter-bar">
+        <form class="filter-grid" id="search-form">
+          <input class="input" id="q-input" type="search" placeholder="Mots-clés (logiciel, rénovation…)" aria-label="Mots-clés">
+          <input class="input" id="dept-input" type="text" placeholder="Dépt (69)" maxlength="3" aria-label="Code département">
+          <select class="input" id="type-input" aria-label="Nature du marché">
+            <option value="">Tous types</option>
+            <option value="SERVICES">Services</option>
+            <option value="TRAVAUX">Travaux</option>
+            <option value="FOURNITURES">Fournitures</option>
+          </select>
+          <select class="input" id="sort-input" aria-label="Tri des résultats">
+            <option value="score">Tri : Score Go/No-Go</option>
+            <option value="recent">Tri : Plus récents</option>
+            <option value="deadline">Tri : Échéance proche</option>
+          </select>
+          <button class="btn btn--primary" id="btn-search" type="submit">Scanner le BOAMP</button>
+          <button class="btn btn--ghost" id="btn-save-radar" type="button" title="Sauvegarder cette recherche comme alerte">+ Sauver radar</button>
+        </form>
 
-      <!-- 2. Lignes -->
-      <section class="panel" aria-labelledby="h-lines">
-        <h2 id="h-lines"><span class="num">2</span>Vérifiez les lignes</h2>
-        <p class="panel-sub">Les prix modifiés sont mémorisés pour vos prochains devis. Les lignes en orange sont à chiffrer.</p>
-        <div class="row" style="margin-bottom:12px">
-          <div class="field grow" style="min-width:200px">
-            <label for="site-type">Régime TVA / Type de chantier</label>
-            <select class="input" id="site-type">
-              <option value="10">Rénovation logement + de 2 ans — 10 %</option>
-              <option value="5.5">Rénovation énergétique — 5,5 %</option>
-              <option value="20">Neuf, local pro, fourniture — 20 %</option>
-              <option value="0">Franchise de TVA (art. 293 B) — 0 %</option>
-              <option value="autoliq">Sous-traitance BTP (autoliquidation) — 0 %</option>
-            </select>
+        <div class="filter-sub">
+          <div class="chips" id="sector-presets">
+            <span style="font-size:.78rem;color:var(--ink-600);font-weight:600">Secteurs :</span>
+            <button class="chip" type="button" data-q="logiciel web informatique cybersecurite" data-type="SERVICES">IT &amp; Digital</button>
+            <button class="chip" type="button" data-q="renovation isolation menuiserie chauffage" data-type="TRAVAUX">BTP &amp; Énergie</button>
+            <button class="chip" type="button" data-q="formation conseil audit accompagnement" data-type="SERVICES">Formation &amp; Conseil</button>
+            <button class="chip" type="button" data-q="entretien nettoyage espaces verts maintenance" data-type="SERVICES">Propreté &amp; Espaces verts</button>
+            <button class="chip" type="button" data-q="maitrise oeuvre ingenierie etude" data-type="SERVICES">Ingénierie &amp; MOE</button>
+            <button class="chip" type="button" data-q="" data-type="">Tous les avis du jour</button>
           </div>
+          <label class="check-inline">
+            <input type="checkbox" id="mapa-only">
+            <span>Cibler MAPA / format PME uniquement</span>
+          </label>
         </div>
-        <table class="lines" id="lines-table">
-          <thead><tr><th class="h-label">Désignation</th><th>Qté</th><th>Unité</th><th>PU HT</th><th>TVA</th><th class="h-total">Total HT</th><th></th></tr></thead>
-          <tbody id="lines-body"></tbody>
-        </table>
-        <div class="empty-lines" id="lines-empty">Aucune ligne pour l'instant. Décrivez le chantier ci-dessus ou ajoutez une prestation.</div>
-        <div class="row" style="margin-top:12px">
-          <div class="search grow">
-            <input class="input" id="catalog-search" type="search" placeholder="Ajouter une prestation…" autocomplete="off" aria-label="Rechercher une prestation">
-            <div class="suggest" id="suggest" role="listbox"></div>
-          </div>
-          <button class="btn btn--ghost btn--sm" id="btn-free-line" type="button">+ Ligne libre</button>
-        </div>
-      </section>
 
-      <!-- 3. Client -->
-      <section class="panel" aria-labelledby="h-client">
-        <h2 id="h-client"><span class="num">3</span>Client et chantier</h2>
-        <div class="grid-2" style="margin-top:12px">
-          <div class="field"><label for="c-type">Type de client</label>
-            <select class="input" id="c-type" data-bind="client.type"><option value="particulier">Particulier</option><option value="pro">Professionnel (B2B)</option></select>
-          </div>
-          <div class="field" id="c-siren-wrap" hidden><label for="c-siren">SIREN du client (obligatoire B2B)</label><input class="input" id="c-siren" data-bind="client.siren" placeholder="123 456 789" inputmode="numeric"></div>
-          <div class="field"><label for="c-name">Nom / Raison sociale</label><input class="input" id="c-name" data-bind="client.name" placeholder="Mme Martin"></div>
-          <div class="field"><label for="c-email">Email</label><input class="input" id="c-email" data-bind="client.email" type="email" placeholder="client@email.fr"></div>
-          <div class="field full"><label for="c-address">Adresse du chantier</label><input class="input" id="c-address" data-bind="client.address" placeholder="12 rue des Lilas, 69003 Lyon"></div>
-          <div class="field full"><label for="q-object">Objet</label><input class="input" id="q-object" data-bind="object" placeholder="Rénovation salle de bain"></div>
-          <div class="field quote-only"><label for="q-validity">Validité (jours)</label><input class="input" id="q-validity" data-bind="validity" type="number" min="1" value="30"></div>
-          <div class="field quote-only"><label for="q-deposit">Acompte à la signature (%)</label><input class="input" id="q-deposit" data-bind="deposit" type="number" min="0" max="100" value="30"></div>
-          <div class="field quote-only"><label for="q-start">Début des travaux</label><input class="input" id="q-start" data-bind="start" placeholder="Sous 3 semaines après signature"></div>
-          <div class="field quote-only"><label for="q-duration">Durée estimée</label><input class="input" id="q-duration" data-bind="duration" placeholder="4 jours"></div>
-          <div class="field invoice-only" hidden><label for="f-workdate">Date d'exécution</label><input class="input" id="f-workdate" data-bind="workDate" type="date"></div>
-          <div class="field invoice-only" hidden><label for="f-duedays">Échéance (jours)</label><input class="input" id="f-duedays" data-bind="dueDays" type="number" min="0" value="30"></div>
-          <div class="field invoice-only" hidden><label for="f-deppaid">Acompte déjà versé (€ TTC)</label><input class="input" id="f-deppaid" data-bind="depositPaid" type="number" min="0" step="any" value="0"></div>
-        </div>
-      </section>
+        <div class="chips" id="saved-radars" style="margin-top:8px" hidden></div>
+      </div>
 
-      <!-- 4. Entreprise -->
-      <details class="panel" id="company-panel">
-        <summary><h2><span class="num">4</span>Votre entreprise <span class="profile-status" id="profile-status">À compléter</span></h2></summary>
-        <p class="panel-sub">Rempli une seule fois, enregistré pour vos prochains documents.</p>
-        <div class="grid-2">
-          <div class="field"><label for="co-name">Raison sociale</label><input class="input" id="co-name" data-co="name" placeholder="Dupont Plomberie"></div>
-          <div class="field"><label for="co-form">Forme juridique</label>
-            <select class="input" id="co-form" data-co="form"><option>Micro-entreprise</option><option>EI</option><option>EURL</option><option>SARL</option><option>SASU</option><option>SAS</option></select>
+      <div class="split">
+        <div class="list-col">
+          <div class="list-meta">
+            <span class="live-dot" id="source-label">Connexion BOAMP…</span>
+            <span id="results-count" class="mono"></span>
           </div>
-          <div class="field"><label for="co-capital">Capital social (si société)</label><input class="input" id="co-capital" data-co="capital" placeholder="5 000 €"></div>
-          <div class="field"><label for="co-rcs">RCS / RM + ville</label><input class="input" id="co-rcs" data-co="rcs" placeholder="RCS Lyon 123 456 789"></div>
-          <div class="field full"><label for="co-address">Adresse</label><input class="input" id="co-address" data-co="address" placeholder="5 avenue Jean Jaurès, 69007 Lyon"></div>
-          <div class="field"><label for="co-siret">SIRET</label><input class="input" id="co-siret" data-co="siret" placeholder="123 456 789 00012" inputmode="numeric"></div>
-          <div class="field"><label for="co-vat">N° TVA intracom.</label><input class="input" id="co-vat" data-co="vat" placeholder="FR12345678901"></div>
-          <div class="field"><label for="co-phone">Téléphone</label><input class="input" id="co-phone" data-co="phone" placeholder="06 12 34 56 78"></div>
-          <div class="field"><label for="co-email">Email</label><input class="input" id="co-email" data-co="email" type="email" placeholder="contact@dupont-plomberie.fr"></div>
-          <div class="field"><label for="co-insurer">Assureur décennale</label><input class="input" id="co-insurer" data-co="insurer" placeholder="Nom de l'assureur"></div>
-          <div class="field"><label for="co-policy">N° de police</label><input class="input" id="co-policy" data-co="policy" placeholder="N° du contrat"></div>
-          <div class="field full"><label for="co-zone">Couverture géographique</label><input class="input" id="co-zone" data-co="zone" placeholder="France métropolitaine"></div>
-          <div class="field"><label for="co-iban">IBAN (virements)</label><input class="input" id="co-iban" data-co="iban" placeholder="FR76 …"></div>
-          <div class="field"><label for="co-color">Couleur du PDF</label><input class="input" id="co-color" data-co="color" type="color" value="#f26a1b" style="height:40px;padding:4px"></div>
-          <div class="field full"><label for="co-payment">Conditions de paiement</label><input class="input" id="co-payment" data-co="payment" placeholder="Solde à réception de facture, par virement"></div>
+          <div class="tender-list" id="tender-list" aria-live="polite"></div>
         </div>
-      </details>
-    </div>
 
-    <div class="preview-col">
-      <div class="preview-head"><span>Aperçu en direct</span><span id="preview-total"></span></div>
-      <article class="paper" id="paper" aria-label="Aperçu du document"></article>
-    </div>
+        <div class="detail-col">
+          <article class="panel" id="tender-detail">
+            <p style="color:var(--ink-600);margin:0">Sélectionnez un appel d'offres dans la liste pour afficher son diagnostic Go/No-Go, l'historique des gagnants chez cet acheteur et générer votre mémoire technique.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- VUE 2 : MON PIPELINE CRM -->
+    <section id="view-pipeline" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+        <div>
+          <h2 style="margin:0">Mon Pipeline de Candidatures</h2>
+          <p style="color:var(--ink-600);font-size:.9rem;margin:2px 0 0">Suivez vos marchés repérés, vos mémoires techniques sauvegardés et vos échéances de dépôt.</p>
+        </div>
+        <button class="btn btn--ghost btn--sm" id="btn-export-csv" type="button">Exporter CSV</button>
+      </div>
+      <div class="kpi-grid" id="pipe-kpis"></div>
+      <div class="pipe-list" id="pipe-list"></div>
+    </section>
+
+    <!-- VUE 3 : PROFIL PME (ADN CANDIDAT) -->
+    <section id="view-profile" hidden>
+      <div class="panel profile-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+          <div>
+            <h2 style="margin:0">ADN Candidat — Profil de votre PME</h2>
+            <p style="color:var(--ink-600);font-size:.9rem;margin:4px 0 0">Ces données calibrent en temps réel le score Go/No-Go (règle du plafond CA, géographie, certifications) et pré-remplissent vos Mémoires Techniques &amp; DC1/DC2.</p>
+          </div>
+          <button class="btn btn--primary" id="btn-save-profile" type="button">Enregistrer &amp; Recalculer les scores</button>
+        </div>
+
+        <form id="profile-form" class="form-grid">
+          <div class="field"><label for="pf-name">Raison sociale</label><input class="input" id="pf-name" required></div>
+          <div class="field"><label for="pf-siret">SIRET</label><input class="input mono" id="pf-siret" placeholder="892 415 308 00024"></div>
+          <div class="field"><label for="pf-city">Ville &amp; siège</label><input class="input" id="pf-city" placeholder="Lyon (69)"></div>
+          <div class="field"><label for="pf-turnover">Chiffre d'affaires annuel (€ HT)</label><input class="input mono" id="pf-turnover" type="number" min="0" step="1000"></div>
+          <div class="field"><label for="pf-headcount">Effectif moyen (collaborateurs)</label><input class="input mono" id="pf-headcount" type="number" min="1"></div>
+          <div class="field"><label for="pf-depts">Départements cibles (codes séparés par virgule, vide = France entière)</label><input class="input mono" id="pf-depts" placeholder="69, 38, 42, 75, 33"></div>
+          <div class="field full"><label for="pf-keywords">Mots-clés de votre cœur de métier (séparés par virgule)</label><input class="input" id="pf-keywords" placeholder="logiciel, web, maintenance, formation, cybersécurité"></div>
+          <div class="field full"><label for="pf-certs">Certifications, qualifications &amp; labels (séparés par virgule : Qualiopi, RGE, ISO 9001, ISO 27001, MASE…)</label><input class="input" id="pf-certs" placeholder="ISO 27001, Qualiopi, Démarche RSE"></div>
+          <div class="field full"><label for="pf-strengths">Atouts différenciants &amp; engagements méthodologiques (injectés dans le Mémoire Technique)</label><textarea class="input" id="pf-strengths" rows="3"></textarea></div>
+
+          <div class="field full">
+            <label>3 références clients vérifiables (injectées automatiquement dans vos mémoires &amp; DC2)</label>
+            <div class="ref-row">
+              <input class="input" id="ref-0-client" placeholder="Client (ex: Métropole de Lyon)">
+              <input class="input" id="ref-0-title" placeholder="Prestation réalisée">
+              <input class="input mono" id="ref-0-amount" placeholder="94 000 € HT">
+              <input class="input mono" id="ref-0-year" placeholder="2025">
+            </div>
+            <div class="ref-row">
+              <input class="input" id="ref-1-client" placeholder="Client 2">
+              <input class="input" id="ref-1-title" placeholder="Prestation réalisée">
+              <input class="input mono" id="ref-1-amount" placeholder="48 000 € HT">
+              <input class="input mono" id="ref-1-year" placeholder="2025">
+            </div>
+            <div class="ref-row">
+              <input class="input" id="ref-2-client" placeholder="Client 3">
+              <input class="input" id="ref-2-title" placeholder="Prestation réalisée">
+              <input class="input mono" id="ref-2-amount" placeholder="72 000 € HT">
+              <input class="input mono" id="ref-2-year" placeholder="2026">
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/catalog.js"></script>
-  <script src="assets/parser.js"></script>
-  <script src="assets/render.js"></script>
+  <script src="assets/boamp-core.js"></script>
   <script src="assets/api.js"></script>
   <script src="assets/app.js"></script>
 </body>

@@ -1,96 +1,69 @@
-// Devizo — analyse de la dictée par IA (Gemini), avec repli sur le parseur par mots-clés.
-require("../assets/catalog.js");
-const { parseQuote } = require("../assets/parser.js");
-const CATALOG = globalThis.DEVIZO_CATALOG;
-const BY_ID = new Map(CATALOG.map(c => [c.id, c]));
+// Adjudic — génération IA de Mémoire Technique & dossier de pré-réponse (Gemini + repli déterministe).
+const core = require("../assets/boamp-core");
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-const SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    lines: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          catalogId: { type: "STRING", nullable: true },
-          label: { type: "STRING" },
-          qty: { type: "NUMBER" },
-          unit: { type: "STRING", enum: ["u", "m²", "ml", "h", "forfait", "jour", "lot"] },
-          price: { type: "NUMBER" },
-          todo: { type: "BOOLEAN" },
-        },
-        required: ["label", "qty", "unit", "price", "todo"],
-      },
-    },
-  },
-  required: ["lines"],
-};
+async function aiGenerate(tender, profile, buyerIntel) {
+  const p = { ...core.DEFAULT_PROFILE, ...profile };
+  const ev = core.scoreTender(tender, p);
+  const prompt = `Tu es un consultant senior français en marchés publics (Code de la commande publique).
+Rédige en Markdown un DOSSIER DE PRÉ-RÉPONSE complet, précis, professionnel et directement exploitable pour cette PME candidate.
 
-function keywordParse(text, prices = {}) {
-  return parseQuote(text, CATALOG).map(l => (l.catalogId && prices[l.catalogId] != null ? { ...l, price: prices[l.catalogId] } : l));
-}
+Règles impératives :
+- Structure le Mémoire Technique EXACTEMENT selon les critères et pondérations de l'acheteur ci-dessous.
+- Utilise uniquement les chiffres, certifications et références réels du profil PME fourni ; là où une donnée spécifique au CCTP manque (CV nominatif, chiffrage BPU, planning exact), insère une balise claire [À COMPLÉTER : ...]. N'invente jamais de fausses certifications ni de fausses références.
+- Inclus obligatoirement 4 sections numérotées :
+  1. Synthèse Décisionnelle Go / No-Go (Score ${ev.score}/100 - ${ev.verdict}, forces, vigilances, analyse des précédents attributaires de cet acheteur)
+  2. Mémoire Technique structuré critère par critère avec méthodologie opérationnelle, moyens humains, livrables et références
+  3. Fiche Candidature pré-remplie (DC1 / DC2) sous forme de tableau + checklist de vérification avant dépôt
+  4. Question stratégique pertinente à poser à l'acheteur via le profil acheteur avant la date limite.
 
-async function aiParse(text, prices = {}) {
-  const catalog = CATALOG.map(c => `${c.id}|${c.label}|${c.unit}|${prices[c.id] ?? c.price}`).join("\n");
-  const prompt = `Tu es l'assistant de devis d'un artisan du bâtiment français.
-Transforme la description du chantier en lignes de devis.
-Règles :
-- Utilise en priorité la bibliothèque (format id|libellé|unité|prix HT). Si une prestation correspond, reprends son id, son libellé, son unité et son prix EXACTS.
-- Sinon catalogId = null, rédige un libellé professionnel, estime un prix HT réaliste du marché français et mets todo = true.
-- Extrais les quantités (m², ml, heures, nombre d'unités). "chauffe-eau 200 litres" = 1 unité. Par défaut qty = 1.
-- N'invente pas de prestations non mentionnées.
+Marché public ciblé :
+- Réf BOAMP : ${tender.idweb}
+- Objet : ${tender.title}
+- Acheteur : ${tender.buyer} (${tender.buyerCity || "France"}) - SIRET : ${tender.buyerSiret || "N.C."}
+- Procédure : ${tender.procedure} (${tender.familleLabel})
+- Montant estimé : ${core.fmtEur(tender.estimatedAmount)} / Durée : ${tender.durationMonths || "N.C."} mois
+- Date limite : ${core.fmtDate(tender.deadline)}
+- Critères de notation : ${tender.criteria.map(c => `${c.label} (${c.weight}%)`).join(", ")}
+- Lots : ${tender.lots?.map(l => `Lot ${l.number}: ${l.title}`).join(" | ") || "Lot unique"}
+- Description : ${String(tender.description || "").slice(0, 2500)}
+- Profil acheteur DCE : ${tender.dceUrl}
 
-Bibliothèque :
-${catalog}
+Historique d'attributions BOAMP de cet acheteur :
+${buyerIntel?.topWinners?.length ? buyerIntel.topWinners.map(w => `${w.name} (${w.count} marché(s))`).join(", ") : "Pas de monopole titulaire détecté"}
 
-Description du chantier :
-"""${text.slice(0, 4000)}"""`;
+Profil PME candidate :
+- Raison sociale : ${p.companyName} (SIRET ${p.siret}) — ${p.city}
+- CA annuel : ${core.fmtEur(p.turnover)} — Effectif : ${p.headcount} personnes
+- Certifications : ${(p.certifications || []).join(", ") || "Aucune"}
+- Atouts & méthodologie : ${p.strengths}
+- Références vérifiables : ${(p.references || []).map(r => `${r.client} (${r.year}) : ${r.title} - ${r.amount}`).join(" ; ")}`;
 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.1, responseMimeType: "application/json", responseSchema: SCHEMA },
+      generationConfig: { temperature: 0.25 },
     }),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) throw new Error("Gemini HTTP " + res.status);
   const json = await res.json();
-  const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) throw new Error("Réponse Gemini vide");
-  const lines = JSON.parse(rawText).lines || [];
-  return lines.map(l => {
-    const item = BY_ID.get(l.catalogId);
-    if (item) {
-      // Garantit que le tarif mémorisé par l'artisan prime toujours sur la suggestion LLM.
-      return {
-        catalogId: item.id,
-        label: item.label,
-        qty: Math.max(0, +l.qty || 1),
-        unit: item.unit,
-        price: prices[item.id] ?? item.price,
-        todo: false,
-      };
-    }
-    return {
-      catalogId: null,
-      label: String(l.label || "").slice(0, 200) || "Prestation",
-      qty: Math.max(0, +l.qty || 1),
-      unit: l.unit || "u",
-      price: Math.max(0, +l.price || 0),
-      todo: true,
-    };
-  });
+  const md = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!md || md.length < 200) throw new Error("Réponse Gemini incomplète");
+  return md;
 }
 
-async function parse(text, prices) {
+async function generateDossier(tender, profile, buyerIntel) {
   if (process.env.GEMINI_API_KEY) {
-    try { return { engine: "ai", lines: await aiParse(text, prices) }; }
-    catch (e) { console.error("[ai] repli mots-clés :", e.message); }
+    try {
+      return { engine: "gemini", markdown: await aiGenerate(tender, profile, buyerIntel) };
+    } catch (e) {
+      console.warn("[ai] repli générateur structuré :", e.message);
+    }
   }
-  return { engine: "keywords", lines: keywordParse(text, prices) };
+  return { engine: "structured", markdown: core.buildDossier(tender, profile, buyerIntel) };
 }
 
-module.exports = { parse };
+module.exports = { generateDossier };

@@ -1,15 +1,15 @@
 {
-  "name": "devizo",
-  "version": "0.1.0",
+  "name": "adjudic",
+  "version": "1.0.0",
   "private": true,
-  "description": "Devizo — devis d'artisan en 2 minutes, à la voix (MVP statique).",
+  "description": "Adjudic — Veille BOAMP intelligente, score Go/No-Go, radar acheteur et génération de mémoire technique pour PME.",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
     "dev": "PORT=5173 node --disable-warning=ExperimentalWarning --watch server/server.js",
     "test": "node --disable-warning=ExperimentalWarning --test"
   },
-  "license": "UNLICENSED",
-  "engines": {
-    "node": ">=22.13"
-  }
+  "license": "UNLICENSED"
 }

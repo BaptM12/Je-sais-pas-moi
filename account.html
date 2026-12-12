@@ -3,80 +3,99 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mon compte — Devizo</title>
-  <meta name="description" content="Connectez-vous ou créez votre compte Devizo. 14 jours d'essai gratuit.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f26a1b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-family=%22Arial%22 font-weight=%22900%22 font-size=%2219%22 fill=%22white%22 text-anchor=%22middle%22%3ED%3C/text%3E%3C/svg%3E">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Mon compte — Adjudic</title>
+  <meta name="description" content="Créez votre compte Adjudic (14 jours d'essai gratuit sans carte bancaire) ou gérez votre abonnement.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231554c0%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22monospace%22 font-weight=%22800%22 font-size=%2218%22 fill=%22white%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
-    .auth { max-width: 440px; margin: 56px auto; background: #fff; border: 1px solid var(--cream-200); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 32px; }
-    .auth h1 { font-size: 1.8rem; }
-    .tabs { display: flex; gap: 4px; background: var(--cream-100); padding: 4px; border-radius: 999px; margin-bottom: 20px; }
-    .tabs button { flex: 1; border: 0; background: none; padding: .6em; border-radius: 999px; font: 600 .92rem var(--font-body); cursor: pointer; color: var(--ink-700); }
-    .tabs button[aria-selected="true"] { background: #fff; color: var(--ink-900); box-shadow: var(--shadow-sm); }
-    .auth form { display: grid; gap: 12px; }
-    .auth label { font-size: .82rem; font-weight: 600; color: var(--ink-700); }
-    .err { color: var(--red-600); font-size: .9rem; min-height: 1.3em; margin: 0; }
-    .status { padding: 14px 16px; border-radius: var(--radius); background: var(--cream-100); margin-bottom: 20px; }
-    .status b { display: block; font-size: 1.05rem; }
-    .account { max-width: 980px; margin: 40px auto; }
-    .account .pricing { margin-top: 24px; }
-    [hidden] { display: none !important; }
+    .auth-card { max-width: 450px; margin: 52px auto; background: var(--paper); border: 1px solid var(--ink-200); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 32px; }
+    .auth-card h1 { font-size: 1.75rem; }
+    .tabs { display: flex; gap: 4px; background: var(--surface-200); padding: 4px; border-radius: 10px; margin-bottom: 20px; }
+    .tabs button { flex: 1; border: 0; background: none; padding: .58em; border-radius: 8px; font: 600 .9rem var(--font-body); cursor: pointer; color: var(--ink-600); }
+    .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink-950); box-shadow: var(--shadow-xs); }
+    .auth-card form { display: grid; gap: 12px; }
+    .auth-card label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-800); margin-bottom: 4px; }
+    .err { color: var(--nogo-fg); font-size: .88rem; min-height: 1.3em; margin: 0; }
+    .account-wrap { max-width: 1020px; margin: 40px auto 64px; }
+    .status-box { padding: 16px 18px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--ink-200); margin-bottom: 22px; }
+    .status-box b { display: block; font-size: 1.04rem; margin-bottom: 2px; }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="index.html" class="logo"><span class="logo-mark">D</span>Devizo</a>
-      <nav class="nav"><a href="app.html" class="btn btn--sm" id="nav-app">Ouvrir l'outil</a></nav>
+      <a href="index.html" class="logo"><span class="logo-mark">A</span>Adjudic</a>
+      <nav class="nav"><a href="app.html" class="btn btn--primary btn--sm" id="nav-app">Ouvrir la plateforme</a></nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- Connexion / inscription -->
-    <section class="auth" id="auth" hidden>
-      <h1 id="auth-title">Bienvenue</h1>
+    <!-- Inscription / Connexion -->
+    <section class="auth-card" id="auth" hidden>
+      <h1 id="auth-title">Créez votre compte</h1>
       <div class="tabs" role="tablist">
-        <button role="tab" id="tab-signup" aria-selected="true" type="button">Créer un compte</button>
+        <button role="tab" id="tab-signup" aria-selected="true" type="button">Essai 14 j gratuit</button>
         <button role="tab" id="tab-login" aria-selected="false" type="button">Se connecter</button>
       </div>
       <form id="auth-form" novalidate>
-        <div><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="email" required></div>
-        <div><label for="password">Mot de passe</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div><label for="email">Email professionnel</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+        <div><label for="password">Mot de passe (8 caractères min.)</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="8" required></div>
         <p class="err" id="auth-err" role="alert"></p>
-        <button class="btn btn--accent btn--lg" id="auth-submit" type="submit">Démarrer mes 14 jours gratuits</button>
-        <p style="font-size:.78rem;color:var(--ink-500);margin:0">En créant un compte, vous acceptez les <a href="legal.html#cgu">CGU</a> et la <a href="legal.html#confidentialite">politique de confidentialité</a>.</p>
+        <button class="btn btn--primary btn--lg" id="auth-submit" type="submit">Activer mes 14 jours gratuits</button>
+        <p style="font-size:.78rem;color:var(--ink-600);margin:0">Sans carte bancaire. En créant un compte, vous acceptez nos <a href="legal.html#cgu">CGU/CGV</a> et notre <a href="legal.html#confidentialite">politique de confidentialité</a>.</p>
       </form>
     </section>
 
-    <!-- Compte connecté -->
-    <section class="account" id="account" hidden>
-      <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
-        <h1 style="font-size:2rem;margin:0">Mon compte</h1>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn--ghost btn--sm" id="btn-portal" type="button" hidden>Gérer mon abonnement</button>
+    <!-- Espace abonné -->
+    <section class="account-wrap" id="account" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+        <h1 style="font-size:2rem;margin:0">Mon espace Adjudic</h1>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn--ghost btn--sm" id="btn-portal" type="button" hidden>Factures &amp; Abonnement Stripe</button>
           <button class="btn btn--ghost btn--sm" id="btn-logout" type="button">Se déconnecter</button>
         </div>
       </div>
-      <p style="color:var(--ink-500)" id="acc-email"></p>
-      <div class="status" id="acc-status"></div>
+      <p style="color:var(--ink-600)" id="acc-email"></p>
+      <div class="status-box" id="acc-status"></div>
       <p class="err" id="acc-err" role="alert"></p>
-      <div class="billing-toggle" id="acc-billing" role="group" aria-label="Périodicité">
-        <button type="button" id="acc-month" aria-pressed="true">Mensuel</button>
-        <button type="button" id="acc-year" aria-pressed="false">Annuel (–20 %)</button>
-      </div>
-      <div class="pricing" id="plans">
-        <div class="plan"><h3>Solo</h3><p class="plan-desc">Devis & factures illimités, dictée.</p><div class="price"><span data-price="29|23">29</span> € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="solo" type="button">Choisir Solo</button></div>
-        <div class="plan plan--hot"><span class="plan-tag">Le plus choisi</span><h3>Pro</h3><p class="plan-desc">+ Analyse IA, signature, suivi.</p><div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div><button class="btn btn--accent" data-plan="pro" type="button">Choisir Pro</button></div>
-        <div class="plan"><h3>Équipe</h3><p class="plan-desc">Entreprises 2 à 10 compagnons.</p><div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div><button class="btn btn--ghost" data-plan="team" type="button">Choisir Équipe</button></div>
+
+      <div id="plans-wrap">
+        <div class="billing-toggle" id="acc-billing" role="group" aria-label="Périodicité">
+          <button type="button" id="acc-month" aria-pressed="true">Mensuel</button>
+          <button type="button" id="acc-year" aria-pressed="false">Annuel (–20 %)</button>
+        </div>
+        <div class="pricing" id="plans">
+          <div class="plan">
+            <h3>Veille &amp; Go/No-Go</h3>
+            <p class="plan-desc">Veille BOAMP temps réel, filtre MAPA, score Go/No-Go et radar acheteur.</p>
+            <div class="price"><span data-price="49|39">49</span> € <small>HT / mois</small></div>
+            <button class="btn btn--ghost" data-plan="veille" type="button">Choisir Veille</button>
+          </div>
+          <div class="plan plan--featured">
+            <span class="plan-tag">CŒUR DE CIBLE PME</span>
+            <h3>Croissance PME</h3>
+            <p class="plan-desc">+ Générateur IA de Mémoires Techniques, DC1/DC2 pré-rempli et Pipeline CRM.</p>
+            <div class="price"><span data-price="99|79">99</span> € <small>HT / mois</small></div>
+            <button class="btn btn--primary" data-plan="croissance" type="button">Choisir Croissance PME</button>
+          </div>
+          <div class="plan">
+            <h3>Cabinet &amp; Multi-entités</h3>
+            <p class="plan-desc">Quotas IA étendus (250/j), exports marque blanche Word/PDF.</p>
+            <div class="price"><span data-price="199|159">199</span> € <small>HT / mois</small></div>
+            <button class="btn btn--ghost" data-plan="cabinet" type="button">Choisir Cabinet</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Hébergement statique (GitHub Pages) : pas de serveur -->
-    <section class="auth" id="offline" hidden>
-      <h1>Mode démo</h1>
-      <p>Cette version est hébergée sans serveur : les comptes et le paiement ne sont pas disponibles ici. Vous pouvez quand même utiliser l'outil, vos devis restent sur cet appareil.</p>
-      <a class="btn btn--accent" href="app.html">Ouvrir l'outil</a>
+    <!-- Hébergement statique (GitHub Pages) -->
+    <section class="auth-card" id="offline" hidden>
+      <h1>Mode Démo Direct</h1>
+      <p style="color:var(--ink-600)">Cette démonstration statique interroge directement l'Open Data officiel du BOAMP depuis votre navigateur. Vos radars, votre profil PME et vos mémoires techniques sont conservés localement sur cet appareil.</p>
+      <a class="btn btn--primary" href="app.html">Ouvrir le radar BOAMP →</a>
     </section>
   </main>
 

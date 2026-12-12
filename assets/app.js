@@ -1,383 +1,737 @@
-// Devizo — éditeur de devis & factures (mode cloud connecté ou mode essai/démo localStorage).
+// Adjudic — application principale : Veille BOAMP live, Scoring Go/No-Go, Radar Acheteur,
+// Génération de Mémoire Technique + DC1/DC2 (export Markdown / Word .doc / PDF A4) et Pipeline CRM.
 (() => {
-  const CATALOG = window.DEVIZO_CATALOG;
-  const { parseQuote, normalize } = window.DevizoParser;
-  const { computeTotals, renderPaper, eur, pct, esc } = window.DevizoRender;
+  const core = window.AdjudicCore;
+  const api = window.AdjudicAPI;
   const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LS = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
   };
-  const uid = () => Math.random().toString(36).slice(2, 9);
-  const UNITS = ["u", "m²", "ml", "h", "forfait", "jour", "lot"];
-  const VATS = [20, 10, 5.5, 0];
 
-  let cloud = false, quotesCache = {}, profileTimer;
-  let company = LS.get("devizo_company", {});
-  let prices = LS.get("devizo_prices", {});
-  let state;
+  let cloud = false;
+  let profile = { ...core.DEFAULT_PROFILE, ...LS.get("adjudic_profile", {}) };
+  let tenders = [];
+  let selectedId = null;
+  let activeSubtab = "intel"; // intel | dossier
+  let editRawMd = false;
+  let buyerCache = {};
+  let dossierCache = {};
+  let pipeline = {}; // idweb -> { idweb, status, notes, tender, dossierMd, updatedAt }
+  let radars = [];
 
-  function persistProfile() {
-    if (!cloud) { LS.set("devizo_company", company); LS.set("devizo_prices", prices); return; }
-    clearTimeout(profileTimer);
-    profileTimer = setTimeout(() => window.DevizoAPI.call("PUT", "profile", { profile: { company, prices } })
-      .catch(() => toast("Échec de la sauvegarde du profil")), 600);
-  }
+  const STATUS_LABELS = {
+    repere: "Repéré",
+    redaction: "En rédaction",
+    depose: "Déposé",
+    gagne: "Gagné",
+    perdu: "Perdu",
+  };
 
-  function nextNumber(kind = "devis") {
-    const year = new Date().getFullYear();
-    const prefix = `${kind === "facture" ? "F" : "D"}-${year}-`;
-    const max = Object.keys(quotesCache).filter(n => n.startsWith(prefix)).reduce((m, n) => Math.max(m, +n.split("-")[2] || 0), 0);
-    return `${prefix}${String(max + 1).padStart(4, "0")}`;
-  }
+  // Convertit le Markdown généré en HTML propre pour l'aperçu A4 et l'export Word/PDF.
+  function mdToHtml(md) {
+    const lines = String(md || "").split("\n");
+    let html = "", inList = false, inTable = false;
+    const inline = s => esc(s)
+      .replace(/\[À COMPLÉTER[^\]]*\]/g, m => `<span class="todo-tag">${m}</span>`)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/`([^`]+)`/g, "<code class='mono'>$1</code>");
 
-  function freshState(kind = "devis") {
-    return {
-      kind, status: "brouillon", number: nextNumber(kind), date: new Date().toISOString(), lines: [], siteType: "10",
-      client: { type: "particulier", siren: "", name: "", email: "", address: "" },
-      object: "", validity: 30, deposit: 30, start: "", duration: "",
-      workDate: new Date().toISOString().slice(0, 10), dueDays: 30, depositPaid: 0, fromQuote: "",
+    const closeBlocks = () => {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (inTable) { html += "</tbody></table>"; inTable = false; }
     };
-  }
 
-  const defaultVat = () => (state.siteType === "0" || state.siteType === "autoliq" ? 0 : parseFloat(state.siteType));
-  const priceFor = item => (prices[item.id] ?? item.price);
-  const addLine = l => state.lines.push({ id: uid(), vat: defaultVat(), ...l });
-
-  // Lines editor -------------------------------------------------------------
-  function renderLines() {
-    const body = $("lines-body");
-    $("lines-empty").style.display = state.lines.length ? "none" : "";
-    $("lines-table").style.display = state.lines.length ? "" : "none";
-    body.innerHTML = state.lines.map(l => `
-      <tr class="line${l.todo && !(+l.price) ? " todo" : ""}" data-id="${l.id}">
-        <td class="c-label"><input data-f="label" value="${esc(l.label)}" aria-label="Désignation"></td>
-        <td class="c-qty"><input class="num" data-f="qty" type="number" min="0" step="any" value="${l.qty}" aria-label="Quantité"></td>
-        <td class="c-unit"><select data-f="unit" aria-label="Unité">${UNITS.map(u => `<option${u === l.unit ? " selected" : ""}>${u}</option>`).join("")}</select></td>
-        <td class="c-price"><input class="num" data-f="price" type="number" min="0" step="any" value="${l.price}" aria-label="Prix unitaire HT"></td>
-        <td class="c-vat"><select data-f="vat" aria-label="TVA">${VATS.map(v => `<option value="${v}"${v === +l.vat ? " selected" : ""}>${pct(v)}</option>`).join("")}</select></td>
-        <td class="c-total">${eur((+l.qty || 0) * (+l.price || 0))}</td>
-        <td class="c-del"><button class="del-btn" type="button" data-del aria-label="Supprimer la ligne">×</button></td>
-      </tr>`).join("");
-  }
-
-  $("lines-body").addEventListener("input", e => {
-    const tr = e.target.closest("tr"); const f = e.target.dataset.f;
-    if (!tr || !f) return;
-    const line = state.lines.find(l => l.id === tr.dataset.id);
-    line[f] = ["qty", "price", "vat"].includes(f) ? parseFloat(e.target.value) || 0 : e.target.value;
-    if (f === "price") {
-      tr.classList.toggle("todo", !!line.todo && !line.price);
-      if (line.catalogId) { prices[line.catalogId] = line.price; persistProfile(); }
-    }
-    tr.querySelector(".c-total").textContent = eur((+line.qty || 0) * (+line.price || 0));
-    renderPreview();
-  });
-  $("lines-body").addEventListener("click", e => {
-    if (!e.target.closest("[data-del]")) return;
-    const id = e.target.closest("tr").dataset.id;
-    state.lines = state.lines.filter(l => l.id !== id);
-    renderLines(); renderPreview();
-  });
-
-  // Dictation -> lines -------------------------------------------------------
-  $("btn-generate").addEventListener("click", async () => {
-    const text = $("dictation").value.trim();
-    if (!text) { toast("Décrivez d'abord le chantier."); $("dictation").focus(); return; }
-    let parsed;
-    if (cloud) {
-      const btn = $("btn-generate"); btn.disabled = true; btn.textContent = "Analyse en cours…";
-      try { parsed = (await window.DevizoAPI.call("POST", "parse", { text })).lines; }
-      catch (e) {
-        toast(e.message);
-        if (e.status === 402) setTimeout(() => (location.href = "account.html"), 1500);
-        return;
-      } finally { btn.disabled = false; btn.textContent = "Générer les lignes"; }
-    } else {
-      parsed = parseQuote(text, CATALOG).map(p => {
-        const item = p.catalogId && CATALOG.find(c => c.id === p.catalogId);
-        return { ...p, price: item ? priceFor(item) : 0 };
-      });
-    }
-    if ($("replace-lines").checked) state.lines = [];
-    parsed.forEach(p => addLine(p));
-    if (!state.object) { state.object = guessObject(parsed); $("q-object").value = state.object; }
-    renderLines(); renderPreview();
-    const todo = parsed.filter(p => p.todo).length;
-    toast(`${parsed.length} ligne${parsed.length > 1 ? "s" : ""} ajoutée${parsed.length > 1 ? "s" : ""}` + (todo ? ` · ${todo} à chiffrer` : ""));
-  });
-
-  function guessObject(parsed) {
-    const trades = [...new Set(parsed.map(p => CATALOG.find(c => c.id === p.catalogId)?.trade).filter(t => t && t !== "Divers"))];
-    return trades.length ? "Travaux : " + trades.slice(0, 3).join(", ").toLowerCase() : "";
-  }
-  document.querySelectorAll("#examples .chip").forEach(chip => chip.addEventListener("click", () => {
-    $("dictation").value = chip.dataset.ex; $("dictation").focus();
-  }));
-
-  // Voice (Web Speech API) ---------------------------------------------------
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    const mic = $("mic-btn"); mic.hidden = false;
-    const rec = new SR(); rec.lang = "fr-FR"; rec.continuous = true; rec.interimResults = true;
-    let listening = false, base = "";
-    rec.onresult = e => {
-      let finalT = "", interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        (e.results[i].isFinal ? (finalT += e.results[i][0].transcript) : (interim += e.results[i][0].transcript));
+    for (const raw of lines) {
+      const l = raw.trimEnd();
+      if (!l.trim()) { closeBlocks(); continue; }
+      if (/^---+$/.test(l.trim())) { closeBlocks(); html += "<hr style='border:0;border-top:1px solid #d8dee9;margin:16px 0'>"; continue; }
+      if (l.startsWith("# ")) { closeBlocks(); html += `<h1>${inline(l.slice(2))}</h1>`; continue; }
+      if (l.startsWith("## ")) { closeBlocks(); html += `<h2>${inline(l.slice(3))}</h2>`; continue; }
+      if (l.startsWith("### ")) { closeBlocks(); html += `<h3>${inline(l.slice(4))}</h3>`; continue; }
+      if (l.startsWith("> ")) { closeBlocks(); html += `<blockquote>${inline(l.slice(2))}</blockquote>`; continue; }
+      if (l.startsWith("|") && l.endsWith("|")) {
+        const cells = l.slice(1, -1).split("|").map(c => c.trim());
+        if (cells.every(c => /^[-:]+$/.test(c))) continue;
+        if (!inTable) {
+          closeBlocks();
+          inTable = true;
+          html += `<table><thead><tr>${cells.map(c => `<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>`;
+        } else {
+          html += `<tr>${cells.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`;
+        }
+        continue;
       }
-      if (finalT) base = (base + " " + finalT).trim();
-      $("dictation").value = (base + " " + interim).trim();
-    };
-    rec.onend = () => { listening = false; mic.classList.remove("listening"); mic.setAttribute("aria-label", "Dicter"); };
-    rec.onerror = e => { if (e.error === "not-allowed") toast("Autorisez le micro pour utiliser la dictée."); };
-    mic.addEventListener("click", () => {
-      if (listening) { rec.stop(); return; }
-      base = $("dictation").value.trim();
-      try { rec.start(); listening = true; mic.classList.add("listening"); mic.setAttribute("aria-label", "Arrêter la dictée"); toast("Je vous écoute…"); }
-      catch { /* déjà démarré */ }
-    });
-  }
-
-  // Catalog search -----------------------------------------------------------
-  const search = $("catalog-search"), suggest = $("suggest");
-  let results = [], active = -1;
-  function showSuggest() {
-    const q = normalize(search.value);
-    results = q ? CATALOG.filter(c => normalize(c.label + " " + c.trade + " " + c.kw.join(" ")).includes(q)).slice(0, 8) : [];
-    active = -1;
-    suggest.innerHTML = results.map((c, i) => `<button type="button" role="option" data-i="${i}">${esc(c.label)}<small>${eur(priceFor(c))} / ${c.unit}</small></button>`).join("")
-      || (q ? `<button type="button" data-free>Créer « ${esc(search.value)} » en ligne libre</button>` : "");
-    suggest.classList.toggle("open", !!q);
-  }
-  function pick(i) {
-    const c = results[i];
-    addLine({ catalogId: c.id, label: c.label, qty: 1, unit: c.unit, price: priceFor(c), todo: false });
-    search.value = ""; suggest.classList.remove("open"); renderLines(); renderPreview();
-  }
-  search.addEventListener("input", showSuggest);
-  search.addEventListener("keydown", e => {
-    const btns = [...suggest.querySelectorAll("button")];
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length;
-      btns.forEach((b, i) => b.classList.toggle("active", i === active));
-    } else if (e.key === "Enter") { e.preventDefault(); (btns[active] || btns[0])?.click(); }
-    else if (e.key === "Escape") suggest.classList.remove("open");
-  });
-  suggest.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.free !== undefined) { freeLine(search.value); search.value = ""; suggest.classList.remove("open"); }
-    else pick(+b.dataset.i);
-  });
-  document.addEventListener("click", e => { if (!e.target.closest(".search")) suggest.classList.remove("open"); });
-
-  function freeLine(label = "") {
-    addLine({ catalogId: null, label, qty: 1, unit: "u", price: 0, todo: true });
-    renderLines(); renderPreview();
-    const inputs = $("lines-body").querySelectorAll('input[data-f="label"]');
-    inputs[inputs.length - 1]?.focus();
-  }
-  $("btn-free-line").addEventListener("click", () => freeLine());
-
-  // Site type (TVA) ----------------------------------------------------------
-  $("site-type").addEventListener("change", e => {
-    state.siteType = e.target.value;
-    state.lines.forEach(l => (l.vat = defaultVat()));
-    renderLines(); renderPreview();
-  });
-
-  // Client / quote fields ----------------------------------------------------
-  function syncVisibility() {
-    const isInv = state.kind === "facture";
-    const isPro = state.client.type === "pro";
-    $("doc-kind").textContent = isInv ? "FACTURE" : "DEVIS";
-    $("doc-kind").classList.toggle("invoice", isInv);
-    $("doc-num-label").textContent = state.number;
-    $("doc-status").value = state.status || "brouillon";
-    $("btn-invoice").hidden = isInv;
-    $("btn-share").hidden = isInv;
-    $("c-siren-wrap").hidden = !isPro;
-    document.querySelectorAll(".quote-only").forEach(el => (el.hidden = isInv));
-    document.querySelectorAll(".invoice-only").forEach(el => (el.hidden = !isInv));
-  }
-
-  document.querySelectorAll("[data-bind]").forEach(el => el.addEventListener("input", () => {
-    const path = el.dataset.bind.split(".");
-    if (path.length === 2) state[path[0]][path[1]] = el.value; else state[path[0]] = el.value;
-    syncVisibility(); renderPreview();
-  }));
-  $("doc-status").addEventListener("change", e => { state.status = e.target.value; save(true); });
-
-  function fillForm() {
-    if (!state.client.type) state.client.type = "particulier";
-    document.querySelectorAll("[data-bind]").forEach(el => {
-      const path = el.dataset.bind.split(".");
-      el.value = (path.length === 2 ? state[path[0]][path[1]] : state[path[0]]) ?? "";
-    });
-    $("site-type").value = state.siteType;
-    syncVisibility();
-  }
-
-  // Company profile ----------------------------------------------------------
-  document.querySelectorAll("[data-co]").forEach(el => el.addEventListener("input", () => {
-    company[el.dataset.co] = el.value; persistProfile(); updateProfileStatus(); renderPreview();
-  }));
-  const fillCompany = () => document.querySelectorAll("[data-co]").forEach(el => { if (company[el.dataset.co]) el.value = company[el.dataset.co]; });
-  function updateProfileStatus() {
-    const ok = company.name && company.siret && company.address;
-    const s = $("profile-status");
-    s.textContent = ok ? "Complet" : "À compléter"; s.classList.toggle("ok", !!ok);
-    return ok;
-  }
-
-  // Preview ------------------------------------------------------------------
-  function renderPreview() {
-    const t = computeTotals(state);
-    const noVat = state.siteType === "0" || state.siteType === "autoliq";
-    $("preview-total").textContent = state.lines.length ? `${eur(t.ttc)} ${noVat ? "net" : "TTC"}` : "";
-    $("paper").innerHTML = renderPaper(state, company);
-  }
-
-  // Save / load / toolbar actions --------------------------------------------
-  function refreshSaved() {
-    const sel = $("saved-select");
-    const entries = Object.values(quotesCache).sort((a, b) => b.number.localeCompare(a.number));
-    sel.innerHTML = `<option value="">Mes documents (${entries.length})</option>` +
-      entries.map(q => `<option value="${esc(q.number)}">${esc(q.number)} · ${esc(q.client?.name || "Sans nom")} (${esc(q.status || "brouillon")})</option>`).join("");
-    let signed = 0, pending = 0, paid = 0;
-    for (const q of entries) {
-      const tot = computeTotals(q).ttc;
-      if (q.kind === "facture") { const t = computeTotals(q); if (q.status === "payé") paid += t.ttc; else pending += t.netDue; }
-      else if (q.status === "signé") signed += tot;
+      if (/^(\s*[-*]|\s*\d+\.)\s+/.test(l)) {
+        if (inTable) { html += "</tbody></table>"; inTable = false; }
+        if (!inList) { html += "<ul>"; inList = true; }
+        const item = l.replace(/^(\s*[-*]|\s*\d+\.)\s+/, "").replace(/^\[ \]\s*/, "☐ ").replace(/^\[x\]\s*/i, "☑ ");
+        html += `<li>${inline(item)}</li>`;
+        continue;
+      }
+      closeBlocks();
+      html += `<p>${inline(l)}</p>`;
     }
-    $("kpi-strip").innerHTML = `<span>Signés : <b>${eur(signed)}</b></span><span>Factures en attente : <b>${eur(pending)}</b></span><span>Encaissé : <b>${eur(paid)}</b></span>`;
+    closeBlocks();
+    return html;
   }
 
-  function save(silent) {
-    quotesCache[state.number] = JSON.parse(JSON.stringify(state));
-    refreshSaved();
-    const done = () => { if (!silent) toast(`${state.kind === "facture" ? "Facture" : "Devis"} ${state.number} enregistré`); };
-    if (!cloud) { LS.set("devizo_quotes", quotesCache); return done(); }
-    return window.DevizoAPI.call("PUT", "quotes/" + state.number, state).then(done).catch(e => toast("Échec de l'enregistrement : " + e.message));
+  // Navigation entre les 3 vues ---------------------------------------------
+  function switchView(view) {
+    ["feed", "pipeline", "profile"].forEach(v => {
+      $("view-" + v).hidden = v !== view;
+      $("tab-" + v).setAttribute("aria-selected", String(v === view));
+    });
+    if (view === "pipeline") renderPipeline();
+    if (view === "profile") fillProfileForm();
   }
+  $("tab-feed").onclick = () => switchView("feed");
+  $("tab-pipeline").onclick = () => switchView("pipeline");
+  $("tab-profile").onclick = () => switchView("profile");
 
-  $("btn-save").addEventListener("click", () => save(false));
-  $("btn-new").addEventListener("click", () => {
-    if (state.lines.length) save(true);
-    state = freshState("devis"); $("dictation").value = ""; fillForm(); renderLines(); renderPreview();
-    toast("Nouveau devis " + state.number);
-  });
-  $("saved-select").addEventListener("change", e => {
-    const q = quotesCache[e.target.value] && JSON.parse(JSON.stringify(quotesCache[e.target.value]));
-    if (!q) return;
-    state = { ...freshState(q.kind || "devis"), ...q };
-    fillForm(); renderLines(); renderPreview(); toast(`Document ${q.number} ouvert`);
-  });
+  // Recherche BOAMP (serveur -> direct CORS BOAMP -> fallback local) ---------
+  async function runSearch() {
+    const q = $("q-input").value.trim();
+    const dept = $("dept-input").value.trim();
+    const marketType = $("type-input").value;
+    const onlyMapa = $("mapa-only").checked;
 
-  $("btn-dup").addEventListener("click", () => {
-    const copy = JSON.parse(JSON.stringify(state));
-    copy.kind = "devis"; copy.status = "brouillon"; copy.signature = null;
-    copy.number = nextNumber("devis"); copy.date = new Date().toISOString(); copy.fromQuote = "";
-    state = copy; fillForm(); renderLines(); renderPreview(); toast("Copie créée : " + state.number);
-  });
-
-  $("btn-invoice").addEventListener("click", () => {
-    if (!state.lines.length) { toast("Ajoutez des lignes avant de facturer."); return; }
-    const quoteNum = state.number;
-    const quoteTotals = computeTotals(state);
-    state.status = "facturé"; save(true);
-    const inv = JSON.parse(JSON.stringify(state));
-    inv.kind = "facture"; inv.status = "envoyé"; inv.fromQuote = quoteNum;
-    inv.number = nextNumber("facture"); inv.date = new Date().toISOString();
-    inv.workDate = new Date().toISOString().slice(0, 10); inv.dueDays = 30;
-    inv.depositPaid = state.status === "signé" || +state.deposit ? Math.round(quoteTotals.deposit * 100) / 100 : 0;
-    inv.signature = null;
-    state = inv; fillForm(); renderLines(); renderPreview(); save(true);
-    toast(`Facture ${state.number} créée depuis ${quoteNum}`);
-  });
-
-  $("btn-share").addEventListener("click", async () => {
-    if (!state.lines.length) { toast("Ajoutez des lignes avant de faire signer."); return; }
-    if (!cloud) { toast("Créez un compte gratuit pour envoyer un lien de signature en ligne."); return; }
-    await save(true);
+    $("source-label").textContent = "Interrogation du BOAMP…";
+    $("btn-search").disabled = true;
+    let res;
     try {
-      const { url } = await window.DevizoAPI.call("POST", `quotes/${state.number}/share`, {});
-      if (state.status === "brouillon") { state.status = "envoyé"; await save(true); fillForm(); }
-      await navigator.clipboard?.writeText(url).catch(() => {});
-      toast("Lien de signature copié ! Collez-le par SMS, WhatsApp ou email.");
-      prompt("Lien de signature à envoyer au client :", url);
-    } catch (e) { toast(e.message); }
+      if (cloud || location.protocol.startsWith("http")) {
+        try {
+          const p = new URLSearchParams({ q, dept, type: marketType, mapa: onlyMapa ? "1" : "0", limit: "25" });
+          res = await api.call("GET", "boamp/search?" + p.toString());
+        } catch {
+          res = await core.queryBoampDirect({ q, dept, marketType, onlyMapa, limit: 25 });
+        }
+      } else {
+        res = await core.queryBoampDirect({ q, dept, marketType, onlyMapa, limit: 25 });
+      }
+    } catch {
+      res = core.filterFallback({ q, dept, marketType, onlyMapa });
+    } finally {
+      $("btn-search").disabled = false;
+    }
+
+    tenders = (res.items || []).map(t => ({ ...t, eval: core.scoreTender(t, profile) }));
+    sortTenders();
+    $("source-label").textContent = res.source === "boamp-live"
+      ? "Flux officiel BOAMP / DILA en direct"
+      : "Catalogue BOAMP de démonstration (hors-ligne)";
+    $("results-count").textContent = `${tenders.length} marché${tenders.length > 1 ? "s" : ""} affiché${tenders.length > 1 ? "s" : ""}`;
+
+    if (tenders.length && (!selectedId || !tenders.some(t => t.idweb === selectedId))) {
+      selectedId = tenders[0].idweb;
+    }
+    renderList();
+    renderDetail();
+  }
+
+  function sortTenders() {
+    const mode = $("sort-input").value;
+    tenders.sort((a, b) => {
+      if (mode === "deadline") return (a.daysLeft ?? 999) - (b.daysLeft ?? 999);
+      if (mode === "recent") return String(b.publishedAt).localeCompare(String(a.publishedAt));
+      return b.eval.score - a.eval.score;
+    });
+  }
+
+  $("search-form").onsubmit = e => { e.preventDefault(); runSearch(); };
+  $("sort-input").onchange = () => { sortTenders(); renderList(); };
+  $("mapa-only").onchange = () => runSearch();
+
+  document.querySelectorAll("#sector-presets .chip").forEach(btn => {
+    btn.onclick = () => {
+      $("q-input").value = btn.dataset.q || "";
+      $("type-input").value = btn.dataset.type || "";
+      runSearch();
+    };
   });
 
-  $("btn-del-doc").addEventListener("click", async () => {
-    if (!quotesCache[state.number]) { state = freshState(); fillForm(); renderLines(); renderPreview(); return; }
-    if (!confirm(`Supprimer ${state.number} ?`)) return;
-    const num = state.number;
-    delete quotesCache[num];
-    if (cloud) await window.DevizoAPI.call("DELETE", "quotes/" + num).catch(() => {});
-    else LS.set("devizo_quotes", quotesCache);
-    state = freshState(); fillForm(); renderLines(); renderPreview(); refreshSaved();
-    toast(`${num} supprimé`);
-  });
+  // Radars sauvegardés -------------------------------------------------------
+  function renderRadars() {
+    const wrap = $("saved-radars");
+    if (!radars.length) { wrap.hidden = true; wrap.innerHTML = ""; return; }
+    wrap.hidden = false;
+    wrap.innerHTML = `<span style="font-size:.78rem;color:var(--ink-600);font-weight:600">Mes radars :</span>` +
+      radars.map(r => `
+        <span class="chip chip--radar" data-rid="${r.id}">
+          <span data-apply-radar="${r.id}">${esc(r.name)}</span>
+          <button type="button" class="chip-del" data-del-radar="${r.id}" aria-label="Supprimer le radar ${esc(r.name)}">×</button>
+        </span>`).join("");
+  }
 
-  $("btn-csv").addEventListener("click", () => {
-    const rows = [["Numero", "Type", "Date", "Client", "SIREN", "Statut", "Total_HT", "TVA", "Total_TTC"]];
-    for (const q of Object.values(quotesCache)) {
-      const t = computeTotals(q);
-      rows.push([q.number, q.kind || "devis", (q.date || "").slice(0, 10), q.client?.name || "", q.client?.siren || "", q.status || "brouillon", t.ht.toFixed(2), t.vat.toFixed(2), t.ttc.toFixed(2)]);
+  $("btn-save-radar").onclick = async () => {
+    const q = $("q-input").value.trim();
+    const dept = $("dept-input").value.trim();
+    const marketType = $("type-input").value;
+    const onlyMapa = $("mapa-only").checked;
+    const autoName = [q ? q.split(/\s+/).slice(0, 2).join(" ") : "Tous marchés", dept && `(${dept})`, onlyMapa && "MAPA"].filter(Boolean).join(" ");
+    const item = { id: Date.now(), name: autoName.slice(0, 50), query: q, dept, marketType, onlyMapa };
+    if (cloud) {
+      try {
+        const saved = await api.call("POST", "radars", item);
+        item.id = saved.id;
+      } catch (e) { toast(e.message); return; }
+    }
+    radars.unshift(item);
+    if (!cloud) LS.set("adjudic_radars", radars);
+    renderRadars();
+    toast(`Radar « ${item.name} » sauvegardé`);
+  };
+
+  $("saved-radars").onclick = async e => {
+    const delId = e.target.dataset.delRadar;
+    if (delId) {
+      radars = radars.filter(r => String(r.id) !== String(delId));
+      if (cloud) await api.call("DELETE", "radars/" + delId).catch(() => {});
+      else LS.set("adjudic_radars", radars);
+      renderRadars();
+      return;
+    }
+    const applyId = e.target.dataset.applyRadar || e.target.closest("[data-rid]")?.dataset.rid;
+    const r = radars.find(x => String(x.id) === String(applyId));
+    if (r) {
+      $("q-input").value = r.query || "";
+      $("dept-input").value = r.dept || "";
+      $("type-input").value = r.marketType || "";
+      $("mapa-only").checked = !!r.onlyMapa;
+      runSearch();
+    }
+  };
+
+  // Liste des marchés --------------------------------------------------------
+  function verdictClass(v) {
+    return v === "GO" ? "verdict--go" : v === "ÉTUDIER" ? "verdict--mid" : "verdict--nogo";
+  }
+
+  function renderList() {
+    const list = $("tender-list");
+    if (!tenders.length) {
+      list.innerHTML = `<div class="panel" style="color:var(--ink-600)">Aucun appel d'offres ouvert ne correspond à ces filtres. Élargissez vos mots-clés ou décochez le filtre département.</div>`;
+      return;
+    }
+    list.innerHTML = tenders.map(t => {
+      const tracked = pipeline[t.idweb];
+      const dl = t.daysLeft != null
+        ? `<span class="mono ${t.daysLeft <= 7 ? "urgent" : ""}">${t.daysLeft < 0 ? "Clos" : `J-${t.daysLeft}`}</span>`
+        : "";
+      return `
+        <button type="button" class="t-card${t.idweb === selectedId ? " selected" : ""}" data-tid="${esc(t.idweb)}">
+          <div class="t-card-top">
+            <div class="t-card-tags">
+              <span class="verdict ${verdictClass(t.eval.verdict)}">${t.eval.score}/100 · ${t.eval.verdict}</span>
+              ${t.isMapa ? `<span class="tag tag--mapa">MAPA</span>` : ""}
+              <span class="tag">${esc(t.marketType)}</span>
+              ${tracked ? `<span class="tag" style="background:var(--go-bg);color:var(--go-fg)">Suivi · ${esc(STATUS_LABELS[tracked.status] || tracked.status)}</span>` : ""}
+            </div>
+            ${dl}
+          </div>
+          <h3>${esc(t.title)}</h3>
+          <div class="t-card-sub">
+            <span><strong>${esc(t.buyer)}</strong></span>
+            ${t.departments.length ? `<span>Dépt ${esc(t.departments.join(", "))}</span>` : ""}
+            ${t.estimatedAmount ? `<span class="mono">${esc(core.fmtEur(t.estimatedAmount))}</span>` : ""}
+          </div>
+          ${t.eval.reasons[0] ? `<div class="t-card-reason">✓ ${esc(t.eval.reasons[0])}</div>` : ""}
+        </button>`;
+    }).join("");
+  }
+
+  $("tender-list").onclick = e => {
+    const card = e.target.closest("[data-tid]");
+    if (!card) return;
+    selectedId = card.dataset.tid;
+    activeSubtab = "intel";
+    editRawMd = false;
+    renderList();
+    renderDetail();
+  };
+
+  // Intelligence acheteur & détail d'un marché ------------------------------
+  async function loadBuyerIntel(buyerName) {
+    if (!buyerName) return null;
+    if (buyerCache[buyerName]) return buyerCache[buyerName];
+    let data;
+    try {
+      data = await api.call("GET", "boamp/buyer?name=" + encodeURIComponent(buyerName));
+    } catch {
+      try { data = await core.queryBuyerDirect(buyerName); }
+      catch { data = { source: "fallback", ...core.summarizeAwards(core.FALLBACK_AWARDS) }; }
+    }
+    buyerCache[buyerName] = data;
+    return data;
+  }
+
+  async function ensureDossier(tender, forceRegen = false) {
+    if (!forceRegen && pipeline[tender.idweb]?.dossierMd) {
+      dossierCache[tender.idweb] = pipeline[tender.idweb].dossierMd;
+      return dossierCache[tender.idweb];
+    }
+    if (!forceRegen && dossierCache[tender.idweb]) return dossierCache[tender.idweb];
+
+    const intel = await loadBuyerIntel(tender.buyer);
+    if (cloud) {
+      try {
+        const res = await api.call("POST", "dossier/generate", { tender, buyerIntel: intel });
+        dossierCache[tender.idweb] = res.markdown;
+        return res.markdown;
+      } catch (e) {
+        toast(e.message);
+        if (e.status === 402) { setTimeout(() => (location.href = "account.html"), 1400); }
+      }
+    }
+    const md = core.buildDossier(tender, profile, intel);
+    dossierCache[tender.idweb] = md;
+    return md;
+  }
+
+  function renderDetail() {
+    const box = $("tender-detail");
+    const t = tenders.find(x => x.idweb === selectedId) || pipeline[selectedId]?.tender;
+    if (!t) {
+      box.innerHTML = `<p style="color:var(--ink-600);margin:0">Sélectionnez un appel d'offres dans la liste.</p>`;
+      return;
+    }
+    const ev = t.eval || core.scoreTender(t, profile);
+    const tracked = pipeline[t.idweb];
+
+    box.innerHTML = `
+      <div class="detail-head">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="verdict ${verdictClass(ev.verdict)}">${ev.score}/100 · ${ev.verdict}</span>
+            ${t.isMapa ? `<span class="tag tag--mapa">MAPA / Cible PME</span>` : `<span class="tag">${esc(t.familleLabel)}</span>`}
+            <span class="mono" style="font-size:.78rem;color:var(--ink-600)">BOAMP ${esc(t.idweb)}</span>
+          </div>
+          <a href="${esc(t.dceUrl)}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm" id="btn-open-dce">Profil acheteur / DCE ↗</a>
+        </div>
+        <h2>${esc(t.title)}</h2>
+        <div style="font-size:.88rem;color:var(--ink-600)">
+          <strong>${esc(t.buyer)}</strong>${t.buyerCity ? ` · ${esc(t.buyerCity)}` : ""}${t.buyerSiret ? ` · <span class="mono">SIRET ${esc(t.buyerSiret)}</span>` : ""}
+        </div>
+        <div class="detail-actions">
+          <button type="button" class="btn btn--primary btn--sm" id="btn-gen-dossier">Générer Mémoire Technique + DC1/DC2</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-track">${tracked ? `✓ Dans le pipeline (${STATUS_LABELS[tracked.status]})` : "+ Suivre dans mon pipeline"}</button>
+        </div>
+      </div>
+
+      <div class="subtabs" role="tablist">
+        <button type="button" class="subtab${activeSubtab === "intel" ? " active" : ""}" id="dtab-intel">1. Diagnostic &amp; Radar Acheteur</button>
+        <button type="button" class="subtab${activeSubtab === "dossier" ? " active" : ""}" id="dtab-dossier">2. Mémoire Technique &amp; DC1/DC2</button>
+      </div>
+
+      <div id="panel-intel" ${activeSubtab === "intel" ? "" : "hidden"}>
+        <div class="meta-grid">
+          <div class="meta-box"><span>Budget estimé</span><strong class="mono">${esc(core.fmtEur(t.estimatedAmount))}</strong></div>
+          <div class="meta-box"><span>Date limite</span><strong>${esc(core.fmtDate(t.deadline))}${t.daysLeft != null ? ` (J-${t.daysLeft})` : ""}</strong></div>
+          <div class="meta-box"><span>Durée / Procédure</span><strong>${t.durationMonths ? `${t.durationMonths} mois · ` : ""}${esc(t.procedure)}</strong></div>
+          <div class="meta-box"><span>Département(s)</span><strong class="mono">${esc(t.departments.join(", ") || "National")}</strong></div>
+          <div class="meta-box"><span>Code CPV</span><strong class="mono">${esc(t.cpv || "Non précisé")}</strong></div>
+          <div class="meta-box"><span>Contact acheteur</span><strong>${esc(t.buyerEmail || t.buyerPhone || "Via profil acheteur")}</strong></div>
+        </div>
+
+        <h3 style="font-size:.96rem;margin:0 0 8px">Pondération des critères d'attribution${t.criteria[0]?.estimated ? " (barème type estimé — vérifier le RC)" : " extraite de l'avis"}</h3>
+        <div class="crit-bars">
+          ${t.criteria.map(c => `
+            <div>
+              <div class="crit-row"><span>${esc(c.label)}</span><span class="mono">${c.weight} %</span></div>
+              <div class="bar-track"><div class="bar-fill ${c.kind === "rse" ? "bar-fill--rse" : c.kind === "price" ? "bar-fill--price" : ""}" style="width:${Math.min(100, c.weight)}%"></div></div>
+            </div>`).join("")}
+        </div>
+
+        <div class="diag-grid">
+          <div class="diag-box diag-box--pros">
+            <h4>Forces pour votre PME</h4>
+            <ul>${(ev.reasons.length ? ev.reasons : ["Marché ouvert à la concurrence PME"]).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+          </div>
+          <div class="diag-box diag-box--cons">
+            <h4>Points de vigilance</h4>
+            <ul>${(ev.risks.length ? ev.risks : ["Aucun drapeau rouge détecté sur l'avis"]).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+          </div>
+        </div>
+
+        ${t.description && t.description !== t.title ? `
+          <div style="font-size:.88rem;color:var(--ink-800);margin-top:12px">
+            <strong>Objet détaillé :</strong> ${esc(t.description.slice(0, 700))}${t.description.length > 700 ? "…" : ""}
+          </div>` : ""}
+
+        ${t.lots?.length ? `
+          <div style="margin-top:12px;font-size:.85rem">
+            <strong>Allotissement (${t.lots.length} lots) :</strong>
+            <div class="chips" style="margin-top:6px">${t.lots.slice(0, 8).map(l => `<span class="tag">Lot ${esc(l.number)} · ${esc(l.title.slice(0, 55))}</span>`).join("")}</div>
+          </div>` : ""}
+
+        <div class="intel-card" id="buyer-intel-box">
+          <h4>Radar Acheteur — Qui remporte les marchés de « ${esc(t.buyer)} » ?</h4>
+          <div style="font-size:.84rem;color:var(--ink-600)">Analyse des avis d'attribution BOAMP en cours…</div>
+        </div>
+      </div>
+
+      <div id="panel-dossier" ${activeSubtab === "dossier" ? "" : "hidden"}>
+        <div class="dossier-toolbar">
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-toggle-edit">${editRawMd ? "Voir l'aperçu mis en page" : "Modifier le texte"}</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-regen">Régénérer</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-copy-md">Copier Markdown</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-export-doc">Télécharger Word (.doc)</button>
+          <button type="button" class="btn btn--primary btn--sm" id="btn-print-dossier">Exporter PDF A4</button>
+        </div>
+        <div id="dossier-body"><p style="color:var(--ink-600)">Génération du dossier en cours…</p></div>
+      </div>
+    `;
+
+    // Wire detail buttons
+    $("dtab-intel").onclick = () => { activeSubtab = "intel"; renderDetail(); };
+    $("dtab-dossier").onclick = () => openDossierTab(t, false);
+    $("btn-gen-dossier").onclick = () => openDossierTab(t, false);
+    $("btn-track").onclick = () => saveToPipeline(t, tracked?.status || "repere");
+
+    if (activeSubtab === "intel") {
+      loadBuyerIntel(t.buyer).then(intel => {
+        const el = $("buyer-intel-box");
+        if (!el || selectedId !== t.idweb) return;
+        if (!intel || !intel.totalAwards) {
+          el.innerHTML = `<h4>Radar Acheteur — ${esc(t.buyer)}</h4><p style="font-size:.84rem;color:var(--ink-600);margin:0">Aucun avis d'attribution récent verrouillé au BOAMP pour cet intitulé exact : bon signal d'ouverture aux nouveaux entrants.</p>`;
+          return;
+        }
+        el.innerHTML = `
+          <h4>Radar Acheteur — ${intel.totalAwards} attribution(s) BOAMP identifiée(s) chez ${esc(t.buyer)}</h4>
+          <div style="font-size:.83rem;color:var(--ink-600)">
+            ${intel.averageAmount ? `Montant moyen attribué observé : <strong class="mono">${esc(core.fmtEur(intel.averageAmount))}</strong>` : "Titulaires récemment retenus par cet acheteur :"}
+          </div>
+          ${intel.topWinners.length ? `<div class="winner-list">${intel.topWinners.map(w => `<span class="tag">${esc(w.name)} (${w.count}×)</span>`).join("")}</div>` : ""}
+          <div class="award-rows">
+            ${intel.recentAwards.slice(0, 3).map(a => `
+              <div class="award-row">
+                <span>${esc(a.title.slice(0, 75))}${a.winners.length ? ` — <strong>${esc(a.winners[0])}</strong>` : ""}</span>
+                <span class="mono">${a.amount ? esc(core.fmtEur(a.amount)) : esc(a.date)}</span>
+              </div>`).join("")}
+          </div>`;
+      });
+    } else {
+      populateDossierBody(t, false);
+    }
+  }
+
+  async function openDossierTab(t, forceRegen) {
+    activeSubtab = "dossier";
+    renderDetail();
+    await populateDossierBody(t, forceRegen);
+  }
+
+  async function populateDossierBody(t, forceRegen) {
+    const bodyEl = $("dossier-body");
+    if (!bodyEl) return;
+    bodyEl.innerHTML = `<p style="color:var(--ink-600)">Structuration du mémoire technique sur les critères de « ${esc(t.buyer)} »…</p>`;
+    const md = await ensureDossier(t, forceRegen);
+    if (selectedId !== t.idweb || !$("dossier-body")) return;
+
+    const renderCurrent = () => {
+      const currentMd = dossierCache[t.idweb] || md;
+      if (editRawMd) {
+        $("dossier-body").innerHTML = `<textarea class="dossier-textarea" id="dossier-editor" aria-label="Éditeur Markdown du mémoire technique"></textarea>`;
+        const ta = $("dossier-editor");
+        ta.value = currentMd;
+        ta.oninput = () => {
+          dossierCache[t.idweb] = ta.value;
+          if (pipeline[t.idweb]) { pipeline[t.idweb].dossierMd = ta.value; persistPipelineItem(pipeline[t.idweb], true); }
+        };
+      } else {
+        $("dossier-body").innerHTML = `<div class="dossier-paper" id="dossier-preview">${mdToHtml(currentMd)}</div>`;
+      }
+    };
+    renderCurrent();
+
+    $("btn-toggle-edit").onclick = () => {
+      editRawMd = !editRawMd;
+      $("btn-toggle-edit").textContent = editRawMd ? "Voir l'aperçu mis en page" : "Modifier le texte";
+      renderCurrent();
+    };
+    $("btn-regen").onclick = () => populateDossierBody(t, true);
+    $("btn-copy-md").onclick = async () => {
+      const text = dossierCache[t.idweb] || md;
+      await navigator.clipboard?.writeText(text).catch(() => {});
+      toast("Mémoire technique & DC1/DC2 copiés dans le presse-papiers");
+    };
+    $("btn-export-doc").onclick = () => {
+      const htmlDoc = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Memoire-${esc(t.idweb)}</title>
+        <style>body{font-family:Calibri,Arial,sans-serif;line-height:1.5;color:#111;max-width:760px;margin:24px auto}h1{font-size:18pt;border-bottom:2px solid #1554c0}h2{font-size:14pt;color:#1554c0;margin-top:18pt}h3{font-size:12pt}table{width:100%;border-collapse:collapse;margin:10pt 0}th,td{border:1px solid #bbb;padding:6pt;text-align:left}th{background:#f1f5f9}blockquote{border-left:3pt solid #1554c0;padding-left:10pt;color:#334155}</style>
+        </head><body>${mdToHtml(dossierCache[t.idweb] || md)}</body></html>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([htmlDoc], { type: "application/msword;charset=utf-8" }));
+      a.download = `Memoire-Technique-${t.idweb}.doc`;
+      a.click();
+      saveToPipeline(t, pipeline[t.idweb]?.status || "redaction", true);
+      toast("Dossier Word (.doc) téléchargé");
+    };
+    $("btn-print-dossier").onclick = () => {
+      if (editRawMd) { editRawMd = false; renderCurrent(); }
+      saveToPipeline(t, pipeline[t.idweb]?.status || "redaction", true);
+      const prev = document.title;
+      document.title = `Memoire-Technique-${t.idweb}`;
+      window.print();
+      document.title = prev;
+    };
+  }
+
+  // Pipeline CRM -------------------------------------------------------------
+  function updatePipeBadge() {
+    $("pipe-count").textContent = String(Object.keys(pipeline).length);
+  }
+
+  async function persistPipelineItem(item, silent = false) {
+    pipeline[item.idweb] = item;
+    updatePipeBadge();
+    if (!cloud) {
+      LS.set("adjudic_pipeline", pipeline);
+      if (!silent) toast("Dossier enregistré dans votre pipeline");
+      return;
+    }
+    try {
+      await api.call("PUT", "pipeline/" + encodeURIComponent(item.idweb), {
+        status: item.status,
+        notes: item.notes,
+        tender: item.tender,
+        dossierMd: item.dossierMd || "",
+      });
+      if (!silent) toast("Dossier synchronisé dans votre pipeline");
+    } catch (e) {
+      if (!silent) toast("Erreur sauvegarde : " + e.message);
+    }
+  }
+
+  function saveToPipeline(tender, status = "repere", silent = false) {
+    const existing = pipeline[tender.idweb];
+    const item = {
+      idweb: tender.idweb,
+      status: existing?.status && silent ? existing.status : status,
+      notes: existing?.notes || "",
+      tender,
+      dossierMd: dossierCache[tender.idweb] || existing?.dossierMd || "",
+      updatedAt: Date.now(),
+    };
+    persistPipelineItem(item, silent);
+    renderList();
+    if ($("btn-track")) $("btn-track").textContent = `✓ Dans le pipeline (${STATUS_LABELS[item.status]})`;
+  }
+
+  function renderPipeline() {
+    const items = Object.values(pipeline).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const active = items.filter(i => ["repere", "redaction", "depose"].includes(i.status));
+    const totalVol = active.reduce((s, i) => s + (+i.tender?.estimatedAmount || 0), 0);
+    const urgent = active.filter(i => i.tender?.daysLeft != null && i.tender.daysLeft >= 0 && i.tender.daysLeft <= 7).length;
+    const wonVol = items.filter(i => i.status === "gagne").reduce((s, i) => s + (+i.tender?.estimatedAmount || 0), 0);
+
+    $("pipe-kpis").innerHTML = `
+      <div class="kpi-card"><span>Candidatures suivies</span><strong>${items.length}</strong></div>
+      <div class="kpi-card"><span>Volume actif ciblé</span><strong class="mono">${esc(totalVol ? core.fmtEur(totalVol) : "0 € HT")}</strong></div>
+      <div class="kpi-card"><span>Échéances &lt; 7 jours</span><strong style="color:${urgent ? "var(--nogo-fg)" : "inherit"}">${urgent}</strong></div>
+      <div class="kpi-card"><span>Marchés gagnés</span><strong class="mono" style="color:var(--go-fg)">${esc(wonVol ? core.fmtEur(wonVol) : String(items.filter(i => i.status === "gagne").length))}</strong></div>
+    `;
+
+    const listEl = $("pipe-list");
+    if (!items.length) {
+      listEl.innerHTML = `<div class="panel" style="color:var(--ink-600)">Aucun marché dans votre pipeline. Depuis l'onglet <strong>Opportunités BOAMP</strong>, cliquez sur « + Suivre dans mon pipeline » ou générez un mémoire technique.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => {
+      const t = item.tender || {};
+      return `
+        <div class="pipe-item" data-pid="${esc(item.idweb)}">
+          <div>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap">
+              <span class="mono" style="font-size:.78rem;color:var(--ink-600)">BOAMP ${esc(item.idweb)}</span>
+              ${t.daysLeft != null ? `<span class="tag mono">${t.daysLeft < 0 ? "Clos" : `J-${t.daysLeft}`}</span>` : ""}
+              ${t.estimatedAmount ? `<span class="tag mono">${esc(core.fmtEur(t.estimatedAmount))}</span>` : ""}
+            </div>
+            <strong style="display:block;margin-bottom:3px">${esc(t.title || item.idweb)}</strong>
+            <span style="font-size:.84rem;color:var(--ink-600)">${esc(t.buyer || "")}</span>
+          </div>
+          <div style="display:grid;gap:6px">
+            <select class="input" data-pipe-status="${esc(item.idweb)}" aria-label="Statut candidature">
+              ${Object.entries(STATUS_LABELS).map(([k, lbl]) => `<option value="${k}"${item.status === k ? " selected" : ""}>${lbl}</option>`).join("")}
+            </select>
+            <input class="input" data-pipe-notes="${esc(item.idweb)}" value="${esc(item.notes || "")}" placeholder="Note interne (lot visé, co-traitant, tarif…)" aria-label="Notes internes">
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn--primary btn--sm" data-pipe-open="${esc(item.idweb)}">Mémoire &amp; Détail</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-pipe-del="${esc(item.idweb)}">Retirer</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  $("pipe-list").onchange = e => {
+    const sid = e.target.dataset.pipeStatus;
+    if (sid && pipeline[sid]) {
+      pipeline[sid].status = e.target.value;
+      pipeline[sid].updatedAt = Date.now();
+      persistPipelineItem(pipeline[sid], false);
+      renderPipeline();
+      return;
+    }
+    const nid = e.target.dataset.pipeNotes;
+    if (nid && pipeline[nid]) {
+      pipeline[nid].notes = e.target.value;
+      persistPipelineItem(pipeline[nid], true);
+    }
+  };
+
+  $("pipe-list").onclick = async e => {
+    const openId = e.target.dataset.pipeOpen;
+    if (openId && pipeline[openId]) {
+      const t = pipeline[openId].tender;
+      if (t && !tenders.some(x => x.idweb === openId)) {
+        tenders.unshift({ ...t, eval: core.scoreTender(t, profile) });
+      }
+      selectedId = openId;
+      activeSubtab = "dossier";
+      switchView("feed");
+      renderList();
+      renderDetail();
+      return;
+    }
+    const delId = e.target.dataset.pipeDel;
+    if (delId && pipeline[delId]) {
+      delete pipeline[delId];
+      updatePipeBadge();
+      if (cloud) await api.call("DELETE", "pipeline/" + encodeURIComponent(delId)).catch(() => {});
+      else LS.set("adjudic_pipeline", pipeline);
+      renderPipeline();
+      renderList();
+      toast("Candidature retirée du pipeline");
+    }
+  };
+
+  $("btn-export-csv").onclick = () => {
+    const rows = [["Ref_BOAMP", "Statut", "Acheteur", "Objet", "Montant_Estime_HT", "Date_Limite", "Notes"]];
+    for (const i of Object.values(pipeline)) {
+      const t = i.tender || {};
+      rows.push([i.idweb, STATUS_LABELS[i.status] || i.status, t.buyer || "", t.title || "", t.estimatedAmount || "", (t.deadline || "").slice(0, 10), i.notes || ""]);
     }
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `devizo-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `adjudic-pipeline-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
-  });
+  };
 
-  $("btn-print").addEventListener("click", () => {
-    if (!state.lines.length) { toast("Ajoutez au moins une ligne avant d'exporter."); return; }
-    if (!updateProfileStatus()) toast("Astuce : complétez votre entreprise (SIRET, adresse) pour un document conforme.");
-    save(true);
-    const prev = document.title;
-    document.title = `${state.kind === "facture" ? "Facture" : "Devis"} ${state.number}${state.client.name ? " - " + state.client.name : ""}`;
-    window.print();
-    document.title = prev;
-  });
+  // Profil PME (ADN Candidat) ------------------------------------------------
+  function fillProfileForm() {
+    $("pf-name").value = profile.companyName || "";
+    $("pf-siret").value = profile.siret || "";
+    $("pf-city").value = profile.city || "";
+    $("pf-turnover").value = profile.turnover ?? "";
+    $("pf-headcount").value = profile.headcount ?? "";
+    $("pf-depts").value = profile.departments || "";
+    $("pf-keywords").value = profile.keywords || "";
+    $("pf-certs").value = (profile.certifications || []).join(", ");
+    $("pf-strengths").value = profile.strengths || "";
+    const refs = profile.references || [];
+    for (let i = 0; i < 3; i++) {
+      $(`ref-${i}-client`).value = refs[i]?.client || "";
+      $(`ref-${i}-title`).value = refs[i]?.title || "";
+      $(`ref-${i}-amount`).value = refs[i]?.amount || "";
+      $(`ref-${i}-year`).value = refs[i]?.year || "";
+    }
+  }
+
+  $("btn-save-profile").onclick = async () => {
+    const refs = [];
+    for (let i = 0; i < 3; i++) {
+      const client = $(`ref-${i}-client`).value.trim();
+      const title = $(`ref-${i}-title`).value.trim();
+      const amount = $(`ref-${i}-amount`).value.trim();
+      const year = $(`ref-${i}-year`).value.trim();
+      if (client || title) refs.push({ client, title, amount, year });
+    }
+    profile = {
+      ...profile,
+      companyName: $("pf-name").value.trim() || "Mon Entreprise",
+      siret: $("pf-siret").value.trim(),
+      city: $("pf-city").value.trim(),
+      turnover: +$("pf-turnover").value || 0,
+      headcount: +$("pf-headcount").value || 1,
+      departments: $("pf-depts").value.trim(),
+      keywords: $("pf-keywords").value.trim(),
+      certifications: $("pf-certs").value.split(",").map(s => s.trim()).filter(Boolean),
+      strengths: $("pf-strengths").value.trim(),
+      references: refs,
+    };
+    dossierCache = {}; // régénérer les mémoires avec le nouvel ADN
+    if (cloud) {
+      try { await api.call("PUT", "profile", { profile }); }
+      catch (e) { toast(e.message); return; }
+    } else {
+      LS.set("adjudic_profile", profile);
+    }
+    tenders = tenders.map(t => ({ ...t, eval: core.scoreTender(t, profile) }));
+    sortTenders();
+    renderList();
+    renderDetail();
+    toast("Profil PME enregistré · Scores Go/No-Go recalculés !");
+    switchView("feed");
+  };
 
   let toastTimer;
   function toast(msg) {
-    const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
   }
 
-  // Init (permet d'essayer immédiatement + synchronisation des brouillons locaux dès connexion)
+  // Initialisation & synchronisation local -> cloud à la connexion -----------
   (async () => {
-    const me = await window.DevizoAPI.session();
+    const me = await api.session();
+    const localPipe = LS.get("adjudic_pipeline", {});
+    const localRadars = LS.get("adjudic_radars", []);
+
     if (me !== "offline" && me !== "anonymous") {
       cloud = true;
-      const localQuotes = LS.get("devizo_quotes", {});
-      const localCo = LS.get("devizo_company", {});
-      const localPrices = LS.get("devizo_prices", {});
-      company = Object.keys(me.profile.company || {}).length ? me.profile.company : localCo;
-      prices = Object.keys(me.profile.prices || {}).length ? me.profile.prices : localPrices;
-      if (Object.keys(company).length && !Object.keys(me.profile.company || {}).length) persistProfile();
-      (await window.DevizoAPI.call("GET", "quotes")).forEach(q => (quotesCache[q.number] = q));
-      for (const [num, lq] of Object.entries(localQuotes)) {
-        if (!quotesCache[num]) {
-          quotesCache[num] = lq;
-          await window.DevizoAPI.call("PUT", "quotes/" + num, lq).catch(() => {});
+      $("guest-banner").hidden = true;
+      $("account-link").textContent = me.hasAccess ? "Mon compte" : "Essai terminé";
+      if (me.profile && Object.keys(me.profile).length) {
+        profile = { ...core.DEFAULT_PROFILE, ...me.profile };
+      } else if (localStorage.getItem("adjudic_profile")) {
+        await api.call("PUT", "profile", { profile }).catch(() => {});
+      }
+
+      const remotePipe = await api.call("GET", "pipeline").catch(() => []);
+      remotePipe.forEach(p => (pipeline[p.idweb] = p));
+      for (const [idweb, lp] of Object.entries(localPipe)) {
+        if (!pipeline[idweb]) {
+          pipeline[idweb] = lp;
+          await api.call("PUT", "pipeline/" + encodeURIComponent(idweb), lp).catch(() => {});
         }
       }
-      localStorage.removeItem("devizo_quotes");
-      $("account-link").textContent = me.hasAccess ? "Mon compte" : "Essai terminé";
+      localStorage.removeItem("adjudic_pipeline");
+
+      radars = await api.call("GET", "radars").catch(() => []);
+      if (!radars.length && localRadars.length) {
+        for (const lr of localRadars) {
+          const saved = await api.call("POST", "radars", lr).catch(() => null);
+          if (saved) radars.push({ ...lr, id: saved.id });
+        }
+        localStorage.removeItem("adjudic_radars");
+      }
     } else {
-      quotesCache = LS.get("devizo_quotes", {});
-      if (me === "anonymous") $("guest-banner").hidden = false;
+      pipeline = localPipe;
+      radars = localRadars;
+      $("guest-banner").hidden = me !== "anonymous";
       $("account-link").textContent = me === "anonymous" ? "Connexion" : "Mode démo";
       if (me === "anonymous") $("account-link").href = "account.html?next=app.html";
     }
-    fillCompany();
-    if (!updateProfileStatus()) $("company-panel").open = true;
-    state = freshState();
-    fillForm(); renderLines(); renderPreview(); refreshSaved();
+
+    updatePipeBadge();
+    renderRadars();
+    await runSearch();
   })();
 })();

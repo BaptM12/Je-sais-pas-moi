@@ -1,9 +1,9 @@
-// Devizo — base de données SQLite (module intégré à Node 22, aucune dépendance).
+// Adjudic — base de données SQLite (Node 22 intégré, zéro dépendance).
 const { DatabaseSync } = require("node:sqlite");
 const path = require("node:path");
 const fs = require("node:fs");
 
-const file = process.env.DATABASE_PATH || path.join(__dirname, "..", "data", "devizo.db");
+const file = process.env.DATABASE_PATH || path.join(__dirname, "..", "data", "adjudic.db");
 if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
 const db = new DatabaseSync(file);
 
@@ -14,9 +14,9 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE NOT NULL,
     pass_hash TEXT NOT NULL,
-    profile TEXT NOT NULL DEFAULT '{}',          -- entreprise + prix personnalisés (JSON)
-    plan TEXT,                                   -- solo | pro | team
-    sub_status TEXT,                             -- statut Stripe : active, trialing, past_due, canceled…
+    profile TEXT NOT NULL DEFAULT '{}',
+    plan TEXT,                                   -- veille | croissance | cabinet
+    sub_status TEXT,                             -- active | trialing | past_due | canceled
     stripe_customer_id TEXT,
     trial_ends_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL
@@ -26,29 +26,35 @@ db.exec(`
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS quotes (
+  CREATE TABLE IF NOT EXISTS pipeline (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    number TEXT NOT NULL,
-    data TEXT NOT NULL,
+    idweb TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'repere',       -- repere | redaction | depose | gagne | perdu
+    notes TEXT NOT NULL DEFAULT '',
+    tender_snapshot TEXT NOT NULL,
+    dossier_md TEXT NOT NULL DEFAULT '',
     updated_at INTEGER NOT NULL,
-    PRIMARY KEY (user_id, number)
+    PRIMARY KEY (user_id, idweb)
   );
-  CREATE TABLE IF NOT EXISTS quote_shares (
-    token TEXT PRIMARY KEY,
+  CREATE TABLE IF NOT EXISTS radars (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    quote_number TEXT NOT NULL,
-    signed_at INTEGER,
-    signer_name TEXT,
-    signature_data TEXT,
-    signer_ip TEXT,
-    user_agent TEXT,
-    created_at INTEGER NOT NULL,
-    UNIQUE (user_id, quote_number)
+    name TEXT NOT NULL,
+    query TEXT NOT NULL DEFAULT '',
+    dept TEXT NOT NULL DEFAULT '',
+    market_type TEXT NOT NULL DEFAULT '',
+    only_mapa INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS boamp_cache (
+    cache_key TEXT PRIMARY KEY,
+    payload TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS waitlist (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT UNIQUE NOT NULL,
-    trade TEXT NOT NULL DEFAULT '',
+    sector TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS ai_usage (

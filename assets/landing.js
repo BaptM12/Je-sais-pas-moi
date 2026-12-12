@@ -1,37 +1,20 @@
-// Landing page interactions: hero typing demo, scroll reveal, waitlist.
+// Adjudic — interactions de la page d'accueil : onglets démo hero, toggle annuel, inscription digest.
 (() => {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SNIPPETS = {
+    go: `<strong>Pourquoi y aller :</strong> Montant annuel (61 k€/an sur 36 mois) &lt; 15 % de votre CA · La technique + RSE pèsent 70 % de la note finale · 2 lots séparés permettant de candidater seul sur le Lot 1.`,
+    mem: `<strong>§ 2.1 Valeur technique (55 %) :</strong> Reprise réversible sous 15 jours, architecture modulaire conforme RGAA 4.1, comité de pilotage bimensuel avec la DSI de la Métropole de Lyon et garantie de temps de rétablissement &lt; 4h.`,
+    dc: `<strong>DC1 / DC2 pré-rempli :</strong> Acheteur SIRET 20004697700019 · Candidature Lot 1 · CA global vérifié conforme au plafond R2142-7 CCP · Certifications ISO 27001 &amp; RGAA annexées.`,
+  };
 
-  // Hero demo ------------------------------------------------------------
-  const phrase = "Remplacement chauffe-eau 200 litres, dépose de l'ancien, groupe de sécurité neuf.";
-  const textEl = document.getElementById("demo-text");
-  const rows = [...document.querySelectorAll("#demo-lines tr")];
-  const outro = [document.querySelector(".demo-total"), document.querySelector(".demo-badge")];
+  const snippetEl = document.getElementById("demo-snippet");
+  document.querySelectorAll("[data-demo-tab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-demo-tab]").forEach(b => b.classList.toggle("active", b === btn));
+      snippetEl.innerHTML = SNIPPETS[btn.dataset.demoTab] || "";
+    });
+  });
 
-  function runDemo() {
-    textEl.textContent = "";
-    [...rows, ...outro].forEach(r => r.classList.remove("in"));
-    if (reduce) { textEl.textContent = phrase; [...rows, ...outro].forEach(r => r.classList.add("in")); return; }
-    let i = 0;
-    const type = setInterval(() => {
-      textEl.textContent = phrase.slice(0, ++i);
-      if (i >= phrase.length) {
-        clearInterval(type);
-        rows.forEach((r, k) => setTimeout(() => r.classList.add("in"), 250 + k * 220));
-        setTimeout(() => outro.forEach(el => el.classList.add("in")), 250 + rows.length * 220);
-        setTimeout(runDemo, 7000);
-      }
-    }, 32);
-  }
-  runDemo();
-
-  // Reveal on scroll -----------------------------------------------------
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-  }, { threshold: 0.15 });
-  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
-
-  // Billing toggle -------------------------------------------------------
+  // Périodicité mensuel / annuel (-20 %)
   const bMonth = document.getElementById("bill-month");
   const bYear = document.getElementById("bill-year");
   function setBilling(annual) {
@@ -48,17 +31,17 @@
   bMonth?.addEventListener("click", () => setBilling(false));
   bYear?.addEventListener("click", () => setBilling(true));
 
-  // Waitlist (API serveur avec repli localStorage en mode statique) ------
+  // Inscription digest hebdomadaire (serveur SQLite ou repli localStorage sur GitHub Pages)
   const form = document.getElementById("waitlist-form");
   const email = document.getElementById("waitlist-email");
-  const trade = document.getElementById("waitlist-trade");
+  const sector = document.getElementById("waitlist-sector");
   const msg = document.getElementById("waitlist-msg");
-  form.addEventListener("submit", async e => {
+  form?.addEventListener("submit", async e => {
     e.preventDefault();
     const v = email.value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
-      msg.style.color = "hsl(8 90% 75%)";
-      msg.textContent = "Cette adresse email ne semble pas valide.";
+      msg.style.color = "hsl(355 85% 78%)";
+      msg.textContent = "Veuillez saisir une adresse email professionnelle valide.";
       email.focus();
       return;
     }
@@ -66,7 +49,7 @@
       const res = await fetch("api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: v, trade: trade.value }),
+        body: JSON.stringify({ email: v, sector: sector.value }),
       });
       if (!res.ok && (res.headers.get("content-type") || "").includes("json")) {
         throw new Error((await res.json()).error || "Erreur");
@@ -74,16 +57,16 @@
       if (!res.ok) throw new Error("offline");
     } catch (err) {
       if (err.message !== "offline" && !String(err).includes("Failed to fetch")) {
-        msg.style.color = "hsl(8 90% 75%)";
+        msg.style.color = "hsl(355 85% 78%)";
         msg.textContent = err.message;
         return;
       }
-      const list = JSON.parse(localStorage.getItem("devizo_waitlist") || "[]");
-      list.push({ email: v, trade: trade.value, at: new Date().toISOString() });
-      localStorage.setItem("devizo_waitlist", JSON.stringify(list));
+      const list = JSON.parse(localStorage.getItem("adjudic_waitlist") || "[]");
+      list.push({ email: v, sector: sector.value, at: new Date().toISOString() });
+      localStorage.setItem("adjudic_waitlist", JSON.stringify(list));
     }
     msg.style.color = "";
-    msg.textContent = "C'est noté ! On vous écrit très vite pour votre accès anticipé.";
+    msg.textContent = "Inscription enregistrée ! Votre sélection hebdomadaire MAPA est activée.";
     form.reset();
   });
 })();
